@@ -17,12 +17,26 @@
         <div id="map"></div> <!-- SVG container where D3 map will be rendered -->
     </section>
 
+    <section id="radial-bar-chart-section">
+        <h2>Flight Phase vs Time of Crash</h2>
+
+        <div class="radial-container">
+            <div id="radial"></div>
+            <div id="radial-legend"></div>
+        </div>
+
+    </section>
+
+    <div id="tooltip"></div>
+
     <!-- D3 bundle -->
     <script src="js/d3.v6.min.js"></script>
 
     <!-- Map dependencies -->
     <script src="js/topojson.v3.js"></script>
     <script src="js/choroplethMap.js"></script>
+
+    <script src="js/radialBarChart.js"></script>
 
     <!-- Our JS code -->
     <script src="js/main.js"></script>

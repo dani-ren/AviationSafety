@@ -1,0 +1,27 @@
+body {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    padding: 30px;
+}
+
+/* radial bar chart styles */
+.radial-container {
+    display: flex;
+    align-items: flex-start;
+}
+
+#radial-legend {
+    margin-top: 50px;
+}
+
+#tooltip {
+    position: absolute;
+    background: #fff;
+    box-shadow: 3px 3px 3px 0px rgb(92 92 92 / 0.5);
+    border: 1px solid #ddd;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 8px;
+    min-width: 100px;
+    color: #333;
+}
