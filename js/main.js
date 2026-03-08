@@ -117,6 +117,12 @@ Promise.all([
         parentElement: '#radial',
         legendElement: '#radial-legend'
     }, formattedRadialData);
+
+    // Circle-packing plot
+
+    let circlePackingPlot = new CirclePackingPlot({
+        parentElement: '#circle-pack'
+    });
 }).catch(error => {
     console.error("Error loading the choropleth map!", error);
 });
