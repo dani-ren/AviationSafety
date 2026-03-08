@@ -37,6 +37,23 @@ class ChoroplethMap {
             .attr("width", vis.config.containerWidth)
             .attr("height", vis.config.containerHeight);
 
+        vis.tooltip = d3.select("body")
+            .append("div")
+            .attr("class", "map-tooltip")
+            .style("position", "absolute")
+            .style("background", "#bcd5e6")
+            .style("border", "3px solid #1b5ea6")
+            .style("border-radius", "8px")
+            .style("padding", "10px 14px")
+            .style("font-family", "serif")
+            .style("font-size", "16px")
+            .style("pointer-events", "none")
+            .style("opacity", 0);
+
+        vis.legend = vis.svg.append("g")
+            .attr("class", "legend")
+            .attr("transform", `translate(${vis.config.containerWidth - 80}, 50)`);
+
         // Append group element for the actual map chart, then position 
         vis.chart = vis.svg
             .append("g")
@@ -98,7 +115,7 @@ class ChoroplethMap {
         //     d => d.properties.totalFatalities || 0
         // ) || 0;
 
-        const maxContinentFatalities = d3.max(
+        vis.maxContinentFatalities = d3.max(
             vis.continents,
             d => d.properties.totalFatalities || 0
         ) || 0;
@@ -108,7 +125,7 @@ class ChoroplethMap {
         // const maxFatalities = Math.max(maxCountryFatalities, maxContinentFatalities);
 
         vis.colorScale = d3.scaleLinear()
-            .domain([0, maxContinentFatalities])
+            .domain([0, vis.maxContinentFatalities])
             .range(["#f6d5d5", "#b30000"]);
         vis.renderVis();
     }
@@ -157,6 +174,21 @@ class ChoroplethMap {
                     .style("display", d =>
                         d.properties.continent == continent.properties.name ? null : "none"
                     );
+            }).on("mouseover", function (event, d) {
+                vis.tooltip
+                    .style("opacity", 1)
+                    .html(`
+            <strong>${d.properties.name}</strong><br>
+            ${d.properties.totalFatalities.toLocaleString()} Total Fatalities
+        `);
+            })
+            .on("mousemove", function (event) {
+                vis.tooltip
+                    .style("left", (event.pageX + 15) + "px")
+                    .style("top", (event.pageY - 30) + "px");
+            })
+            .on("mouseout", function () {
+                vis.tooltip.style("opacity", 0);
             });
 
         // Append the world map
@@ -174,5 +206,39 @@ class ChoroplethMap {
             })
             .attr("stroke", "#333")
             .attr("stroke-width", 0.5)
+
+        // Legend section
+        const legendHeight = 150;
+        const legendWidth = 20;
+        const legendSteps = 6;
+
+        // clear any old legend before drawing again
+        vis.legend.selectAll("*").remove();
+
+        const legendScale = d3.scaleLinear()
+            .domain(vis.colorScale.domain())
+            .range([legendHeight, 0]);
+
+        const legendAxis = d3.axisRight(legendScale)
+            .tickValues([0, vis.maxContinentFatalities])
+
+        const rectHeight = legendHeight / legendSteps;
+
+        vis.legend.selectAll("rect")
+            .data(d3.range(legendSteps))
+            .join("rect")
+            .attr("x", 0)
+            .attr("y", d => d * rectHeight)
+            .attr("width", legendWidth)
+            .attr("height", rectHeight)
+            .attr("fill", d => vis.colorScale(
+                vis.maxContinentFatalities * (1 - d / (legendSteps - 1))
+            ));
+
+        vis.legend.append("g")
+            .attr("transform", `translate(${legendWidth},0)`)
+            .call(legendAxis)
+            .call(g => g.select(".domain").remove())
+            .call(g => g.selectAll(".tick line").remove()); // get rid of legend ticks since our m2 report didn't have them, only keep the max/min nums
     }
 }
