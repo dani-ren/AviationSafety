@@ -6,8 +6,8 @@
  *
  * Current functionalities:
  * Loads the plane crash dataset and world map TopoJSON
- * Aggregates crash fatalities by country and then joins with geographic map data
- * Initializes the choropleth map (see choroplethMap.js)
+ * Aggregates crash fatalities by country and prepares data for continent-level mapping
+ * Initializes the choropleth map with continents (see choroplethMap.js)
  *
  * Additional visualizations will be integrated!
  */
@@ -15,31 +15,99 @@
 console.log("main.js is working"); // TODO: delete logs
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
-    d3.json('data/world.topo.json')
-]).then(([crashData, worldData]) => {
-    // choropleth
-    console.log(crashData.length);
-    console.log(worldData.objects);
+    d3.json('data/world.topo.json'),
+    d3.json('data/countries.geojson')
+]).then(([crashData, worldData, countryFeatures]) => {
 
-    // Group the crash dataset by country and sum the fatalities
+    // sum fatalities by country
     const fatalitiesByCountry = d3.rollup(
         crashData,
         rows => d3.sum(rows, d => +d["Total fatalities"] || 0),
         d => (d.Country || "").trim()
     );
-    console.log("fatalitiesByCountry:", fatalitiesByCountry);
 
-    // Combine datasets, extract country name and map to total crashes
-    worldData.objects["world.geo"].geometries.forEach(d => {
-        const countryName = (d.properties.name);
-        d.properties.totalFatalities = fatalitiesByCountry.get(countryName) || 0;
+    // map country -> continent
+    const continentByCountry = new Map();
+
+    countryFeatures.features.forEach(f => {
+        const name = f.properties.ADMIN;
+        const continent = f.properties.CONTINENT;
+        continentByCountry.set(name, continent);
     });
 
-    new ChoroplethMap(
-        {
-            parentElement: "#map"
+    // attach fatalities and continent to topojson countries
+    worldData.objects["world.geo"].geometries.forEach(d => {
+        const name = d.properties.name;
+        d.properties.totalFatalities = fatalitiesByCountry.get(name) || 0;
+
+        let continent = continentByCountry.get(name);
+
+        // fix continent categories
+        if (continent === "Other") continent = null;
+        if (continent === "Seven seas (open ocean)") continent = null;
+
+        // mappings for countries that should belong to a real continent 
+        // TODO: fix Russia
+        const overrides = {
+            "Republic of Korea": "Asia",
+            "Democratic People's Republic of Korea": "Asia",
+            "Iran (Islamic Republic of)": "Asia",
+            "Viet Nam": "Asia",
+            "Lao People's Democratic Republic": "Asia",
+            "Syrian Arab Republic": "Asia",
+            "Timor-Leste": "Asia",
+
+            "Bolivia (Plurinational State of)": "South America",
+            "Venezuela (Bolivarian Republic of)": "South America",
+            "French Guiana": "South America",
+
+            "Côte d'Ivoire": "Africa",
+            "Congo": "Africa",
+            "Swaziland": "Africa",
+            "Sao Tome and Principe": "Africa",
+
+            "Czech Republic": "Europe",
+            "Republic of Moldova": "Europe",
+            "The former Yugoslav Republic of Macedonia": "Europe",
+            "United Kingdom of Great Britain and Northern Ireland": "Europe"
+        };
+
+        if (overrides[name]) {
+            continent = overrides[name];
+        }
+
+        d.properties.continent = continent;
+    });
+
+    // compute continent totals
+    const fatalitiesByContinent = d3.rollup(
+        worldData.objects["world.geo"].geometries,
+        rows => d3.sum(rows, d => d.properties.totalFatalities || 0),
+        d => d.properties.continent
+    );
+
+    // one polygon per continent by merging all countries from topojson file
+    const continents = d3.groups(
+        worldData.objects["world.geo"].geometries,
+        d => d.properties.continent
+    ).map(([name, geometries]) => ({
+        type: "Feature",
+        properties: {
+            name,
+            totalFatalities: fatalitiesByContinent.get(name) || 0
         },
-        worldData
+        geometry: topojson.merge(worldData, geometries)
+    }));
+
+    new ChoroplethMap(
+        { parentElement: "#map" },
+        {
+            world: worldData,
+            continents: {
+                type: "FeatureCollection",
+                features: continents
+            }
+        }
     );
 
     // radial bar chart
@@ -94,7 +162,7 @@ Promise.all([
     ];
 
     allBins.forEach(bin => {
-        let obj = {timeBin: bin};
+        let obj = { timeBin: bin };
 
         // initialize all phases to 0
         phaseArray.forEach(p => {
