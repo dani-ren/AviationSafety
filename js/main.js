@@ -25,79 +25,11 @@ Promise.all([
         rows => d3.sum(rows, d => +d["Total fatalities"] || 0),
         d => (d.Country || "").trim()
     );
+    const continentByCountry = createCountryContinentLookup(countryFeatures);
 
-    // map country -> continent
-    const continentByCountry = new Map();
+    attachMapDataToCountries(worldData, fatalitiesByCountry, continentByCountry);
 
-    countryFeatures.features.forEach(f => {
-        const name = f.properties.ADMIN;
-        const continent = f.properties.CONTINENT;
-        continentByCountry.set(name, continent);
-    });
-
-    // attach fatalities and continent to topojson countries
-    worldData.objects["world.geo"].geometries.forEach(d => {
-        const name = d.properties.name;
-        d.properties.totalFatalities = fatalitiesByCountry.get(name) || 0;
-
-        let continent = continentByCountry.get(name);
-
-        // fix continent categories
-        if (continent === "Other") continent = null;
-        if (continent === "Seven seas (open ocean)") continent = null;
-
-        // mappings for countries that should belong to a real continent 
-        // TODO: fix Russia
-        const overrides = {
-            "Republic of Korea": "Asia",
-            "Democratic People's Republic of Korea": "Asia",
-            "Iran (Islamic Republic of)": "Asia",
-            "Viet Nam": "Asia",
-            "Lao People's Democratic Republic": "Asia",
-            "Syrian Arab Republic": "Asia",
-            "Timor-Leste": "Asia",
-
-            "Bolivia (Plurinational State of)": "South America",
-            "Venezuela (Bolivarian Republic of)": "South America",
-            "French Guiana": "South America",
-
-            "Côte d'Ivoire": "Africa",
-            "Congo": "Africa",
-            "Swaziland": "Africa",
-            "Sao Tome and Principe": "Africa",
-
-            "Czech Republic": "Europe",
-            "Republic of Moldova": "Europe",
-            "The former Yugoslav Republic of Macedonia": "Europe",
-            "United Kingdom of Great Britain and Northern Ireland": "Europe"
-        };
-
-        if (overrides[name]) {
-            continent = overrides[name];
-        }
-
-        d.properties.continent = continent;
-    });
-
-    // compute continent totals
-    const fatalitiesByContinent = d3.rollup(
-        worldData.objects["world.geo"].geometries,
-        rows => d3.sum(rows, d => d.properties.totalFatalities || 0),
-        d => d.properties.continent
-    );
-
-    // one polygon per continent by merging all countries from topojson file
-    const continents = d3.groups(
-        worldData.objects["world.geo"].geometries,
-        d => d.properties.continent
-    ).map(([name, geometries]) => ({
-        type: "Feature",
-        properties: {
-            name,
-            totalFatalities: fatalitiesByContinent.get(name) || 0
-        },
-        geometry: topojson.merge(worldData, geometries)
-    }));
+    const continents = buildContinentFeatures(worldData);
 
     new ChoroplethMap(
         { parentElement: "#map" },
