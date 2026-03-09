@@ -10,37 +10,41 @@
 
 <body>
     <!-- Add HTML content, SVG drawing area, ... -->
-    <section id="timeline-widget">
-        <h2>Total Fatalities Per Year</h2>
-    </section>
+    <div>
+        <!-- UI widget -->
+        <section id="timeline-widget">
+            <h2>Total Fatalities Per Year</h2>
+        </section>
 
-    <!-- Choropleth visualization container -->
-    <section id="choropleth-map-section">
-        <h2>Crash Distribution by Country</h2>
-        <div id="map"></div> <!-- SVG container where D3 map will be rendered -->
-    </section>
+        <!-- Radial Bar Chart -->
+        <section id="radial-bar-chart-section">
+            <h2>Total Fatalities; Flight Phase vs Time of Crash</h2>
 
-    <section id="radial-bar-chart-section">
-        <h2>Flight Phase vs Time of Crash</h2>
-
-        <div class="radial-container">
-            <div id="radial"></div>
-            <div id="radial-legend"></div>
-        </div>
-
-    </section>
-
-    <!-- Circle-Packing -->
-    <section id="circle-packing-plot-section">
-        <h2>Regional Crashes and Total Fatalities</h2>
-
-        <div class="circle-packing-container">
-            <div id="circle-packing"></div>
-            <div id="circle-packing-legend-container">
-                <ul id="circle-packing-legend"></ul>
+            <div class="radial-container">
+                <div id="radial"></div>
+                <div id="radial-legend"></div>
             </div>
-        </div>
-    </section>
+        </section>
+    </div>
+    <div>
+        <!-- Choropleth visualization container -->
+        <section id="choropleth-map-section">
+            <h2>Global Crash Distribution</h2>
+            <div id="map"></div> <!-- SVG container where D3 map will be rendered -->
+        </section>
+
+        <!-- Circle-Packing -->
+        <section id="circle-packing-plot-section">
+            <h2>Regional Crashes and Total Fatalities</h2>
+
+            <div class="circle-packing-container">
+                <div id="circle-packing"></div>
+                <div id="circle-packing-legend-container">
+                    <ul id="circle-packing-legend"></ul>
+                </div>
+            </div>
+        </section>
+    </div>
 
     <div id="tooltip"></div>
 
