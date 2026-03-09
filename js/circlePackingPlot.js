@@ -127,38 +127,10 @@ class CirclePackingPlot {
       vis.zoom(event, vis.hierarchicalData); 
       vis.renderVis();
     });
-    
-    let view;
 
-    vis.zoomTo = function (v) {
-      const k = vis.config.containerWidth / v[2];
-
-      view = v;
-
-      vis.label.attr("transform", d => `translate(${(d.x - v[0]) * k},${(d.y - v[1]) * k})`);
-      vis.node.attr("transform", d => `translate(${(d.x - v[0]) * k},${(d.y - v[1]) * k})`);
-      vis.node.attr("r", d => d.r * k);
+    if (!vis.isZooming) {
+      vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
     }
-
-    vis.zoom = function (event, d) {
-      vis.focus = d;
-
-      const transition = vis.svg.transition()
-          .duration(event.altKey ? 7500 : 750)
-          .tween("zoom", d => {
-            const i = d3.interpolateZoom(view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
-            return t => vis.zoomTo(i(t));
-          });
-
-      vis.label
-        .filter(function(d) { return d.parent === vis.focus || this.style.display === "inline"; })
-        .transition(transition)
-          .style("fill-opacity", d => d.parent === vis.focus ? 1 : 0)
-          .on("start", function(d) { if (d.parent === vis.focus) this.style.display = "inline"; })
-          .on("end", function(d) { if (d.parent !== vis.focus) this.style.display = "none"; });
-    }
-
-    vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
   }
 
   // Structure data from CSV data into data readable for d3.pack and d3.hierarchy
@@ -226,5 +198,36 @@ class CirclePackingPlot {
     else {
       return vis.crashCauseScale(circleData.data['Crash cause'])
     }
+  }
+
+  zoomTo(v) {
+    let vis = this;
+    let k = vis.config.containerWidth / v[2];
+
+    vis.view = v;
+
+    vis.label.attr("transform", d => `translate(${(d.x - v[0]) * k},${(d.y - v[1]) * k})`);
+    vis.node.attr("transform", d => `translate(${(d.x - v[0]) * k},${(d.y - v[1]) * k})`);
+    vis.node.attr("r", d => d.r * k);
+  }
+
+  zoom(event, d) {
+    let vis = this;
+    vis.focus = d;
+    vis.isZooming = true;
+
+    let transition = vis.svg.transition()
+        .duration(event.altKey ? 7500 : 750)
+        .tween("zoom", d => {
+          const i = d3.interpolateZoom(vis.view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
+          return t => vis.zoomTo(i(t));
+        });
+
+    vis.label
+      .filter(function(d) { return d.parent === vis.focus || this.style.display === "inline"; })
+      .transition(transition)
+        .style("fill-opacity", d => d.parent === vis.focus ? 1 : 0)
+        .on("start", function(d) { if (d.parent === vis.focus) this.style.display = "inline"; })
+        .on("end", function(d) { if (d.parent !== vis.focus) this.style.display = "none"; });
   }
 }
