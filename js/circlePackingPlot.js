@@ -12,8 +12,8 @@ class CirclePackingPlot {
   constructor(_config, data) {
     this.config = {
       parentElement: _config.parentElement,
-      containerWidth: 500,
-      containerHeight: 500,
+      containerWidth: 300,
+      containerHeight: 300,
       margin: {
         top: 15,
         right: 15,
