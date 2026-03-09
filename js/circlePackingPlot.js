@@ -128,6 +128,7 @@ class CirclePackingPlot {
       vis.renderVis();
     });
 
+    // Ensures transition is not cut off
     if (!vis.isZooming) {
       vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
     }
@@ -200,34 +201,33 @@ class CirclePackingPlot {
     }
   }
 
-  zoomTo(v) {
+  // Zooms to the appropriate location newView
+  zoomTo(newView) {
     let vis = this;
-    let k = vis.config.containerWidth / v[2];
+    let zoomFactor = vis.config.containerWidth / newView[2];
 
-    vis.view = v;
+    vis.view = newView;
 
-    vis.label.attr("transform", d => `translate(${(d.x - v[0]) * k},${(d.y - v[1]) * k})`);
-    vis.node.attr("transform", d => `translate(${(d.x - v[0]) * k},${(d.y - v[1]) * k})`);
-    vis.node.attr("r", d => d.r * k);
+    // Make sure that circles are translated and scaled appropriately
+    vis.label.attr("transform", d => `translate(${(d.x - newView[0]) * zoomFactor},${(d.y - newView[1]) * zoomFactor})`);
+    vis.node.attr("transform", d => `translate(${(d.x - newView[0]) * zoomFactor},${(d.y - newView[1]) * zoomFactor})`);
+    vis.node.attr("r", d => d.r * zoomFactor);
   }
 
+  // Zooms to location of clicked circle in the plot
   zoom(event, d) {
     let vis = this;
+    // Change the focus and set zooming mode to true
     vis.focus = d;
     vis.isZooming = true;
 
+    // Create transition
     let transition = vis.svg.transition()
-        .duration(event.altKey ? 7500 : 750)
+        .duration(event.altKey ? 7500 : 750) // Slow for fun!
         .tween("zoom", d => {
-          const i = d3.interpolateZoom(vis.view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
-          return t => vis.zoomTo(i(t));
+          // Create intermediate zoom location and scaling based on progress
+          let i = d3.interpolateZoom(vis.view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
+          return progress => {console.log(i, progress); vis.zoomTo(i(progress))};
         });
-
-    vis.label
-      .filter(function(d) { return d.parent === vis.focus || this.style.display === "inline"; })
-      .transition(transition)
-        .style("fill-opacity", d => d.parent === vis.focus ? 1 : 0)
-        .on("start", function(d) { if (d.parent === vis.focus) this.style.display = "inline"; })
-        .on("end", function(d) { if (d.parent !== vis.focus) this.style.display = "none"; });
   }
 }
