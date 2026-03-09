@@ -12,8 +12,8 @@ class CirclePackingPlot {
   constructor(_config, data) {
     this.config = {
       parentElement: _config.parentElement,
-      containerWidth: 1000,
-      containerHeight: 1000,
+      containerWidth: 500,
+      containerHeight: 500,
       margin: {
         top: 15,
         right: 15,
@@ -63,6 +63,11 @@ class CirclePackingPlot {
 
   updateVis() {
     let vis = this;
+
+    // TEMP - TODO: REMOVE
+    let year = new Date(`2001-03-01`).getFullYear();
+    vis.plotData = vis.plotData.filter(d => new Date(d['Date']).getFullYear() === year);
+    console.log(vis.plotData.length)
 
     // Create hierarchical structure for data
     // Restructure data
