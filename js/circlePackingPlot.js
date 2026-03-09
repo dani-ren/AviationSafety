@@ -108,6 +108,8 @@ class CirclePackingPlot {
           .style('top', (event.pageY + vis.config.tooltipPadding) + 'px')
           .html(`
             <div>${d.data['Schedule']}</div>
+            <div>${d.data['Date']}</div>
+            <div>${d.data['Time']}</div>
             <hr>
             <div><strong>Crash location: </strong></div>
             <div>${d.data['Crash location']}</div>
@@ -118,6 +120,11 @@ class CirclePackingPlot {
             <div><strong>Crash cause: </strong>${d.data['Crash cause']}</div>
           `);
         }
+      })
+      .on('mousemove', function (event) {
+         d3.select('#tooltip')
+          .style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
+          .style('top', (event.pageY - vis.config.tooltipPadding) + 'px');
       })
       .on('mouseout', function() { 
         // Stop outline
