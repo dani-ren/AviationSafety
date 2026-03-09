@@ -39,12 +39,21 @@ class CirclePackingPlot {
       .attr('height', vis.config.containerHeight)
       .attr('viewBox', `-${vis.config.containerWidth / 2} -${vis.config.containerHeight / 2} ${vis.config.containerWidth} ${vis.config.containerHeight}`); // Center origin point to middle of plot
 
-    // Define colour scale
-    vis.colorScale = d3.scaleLinear()
-      .domain([0, 5])
-      .range(['hsl(152,80%,80%)', 'hsl(228,30%,40%)'])
+    // Define colour scale, interpolate the colours for middle ranges
+    vis.depthColorScale = d3.scaleLinear()
+      .domain([0, 3])
+      .range(['hsl(152,80%,80%)', 'hsl(197,47%,49%)'])
       .interpolate(d3.interpolateHcl);
 
+    // Define colours for crash causes
+    vis.crashCauseScale = d3.scaleOrdinal()
+      .domain(['Weather', 'Technical failure', 'Human factor', 'Terrorism act, Hijacking, Sabotage', 'Other causes', 'Unknown'])
+      .range(['hsl(190, 93.30%, 76.70%)', 'hsl(61, 81.60%, 70.20%)', 'hsl(273, 89.20%, 78.20%)', 'hsl(4, 90.00%, 78.20%)', 'hsl(118, 85.10%, 71.00%)', 'hsl(0, 0.00%, 69.40%)']);
+    
+    // Create once
+    vis.circles = vis.svg.append('g');
+    vis.texts = vis.svg.append('g');
+    
     vis.updateVis();
   }
 
@@ -59,6 +68,9 @@ class CirclePackingPlot {
     // Compute layout
     vis.hierarchicalData = vis.pack(vis.structuredPlotData, vis.config.containerWidth, vis.config.containerHeight);
 
+    // Reset focus
+    vis.focus = vis.hierarchicalData;
+
     vis.renderVis();
     }
 
@@ -66,39 +78,56 @@ class CirclePackingPlot {
   renderVis() {
     let vis = this;
 
-    console.log(vis.hierarchicalData, vis.hierarchicalData.descendants(), vis.hierarchicalData.descendants().slice(1))
+    // First render only
+    if (!vis.focus) {
+      // Set focus of zoom to top layer
+      vis.focus = vis.hierarchicalData;
+    }
 
-    vis.node = vis.svg.append('g')
-      .selectAll('.circle')
-      .data(vis.hierarchicalData.descendants().slice(1))
+    // Render all circles
+    vis.node = vis.circles.selectAll('.circle')
+      .data(vis.hierarchicalData.descendants().slice(1), d => d.data.id)
       .join('circle')
       .attr('class', 'circle')
-      .attr('fill', d => d.children ? vis.colorScale(d.depth) : 'white')
-      .attr('pointer-events', d => !d.children ? 'none' : null) // TODO: Replace this with tooltip
+      .attr('fill', d => vis.getColour(d))
       .on('mouseover', function() { 
-        d3.select(this).attr('stroke', '#000'); 
+        // Outline
+        d3.select(this).attr('stroke', '#000');
       })
       .on('mouseout', function() { 
+        // Stop outline
         d3.select(this).attr('stroke', null); 
       })
-      .on('click', (event, d) => vis.focus !== d && (vis.zoom(event, d), event.stopPropagation()));
+      // Click to zoom in and out
+      .on('click', (event, d) => {
+        // Crash cause circle should not be zoomed into
+        if (!d.children) {
+          event.stopPropagation();
+          return;
+        }
+        // Zoom into different circle
+        if (vis.focus !== d) {
+          vis.zoom(event, d);
+          event.stopPropagation();
+          vis.renderVis();
+          return;
+        }
+        // Zoom out to overall view (clicking on circle that is already the focus)        
+      });
 
-    // Append the text labels.
-    vis.label = vis.svg.append('g')
-      .style('font', '10px sans-serif')
-      .attr('pointer-events', 'none')
-      .attr('text-anchor', 'middle')
-      .selectAll('.text')
-      .attr('class', 'text')
-      .data(vis.hierarchicalData.descendants())
+    // Render all text labels desired
+    vis.label = vis.texts.selectAll('.circle-text')
+      .data(vis.hierarchicalData.descendants().filter(d => d.depth === vis.focus.depth + 1 && d.parent === vis.focus && d.depth !== 4), d => d.data.id)
       .join('text')
-      .style('fill-opacity', d => d.parent === vis.hierarchicalData ? 1 : 0)
-      .style('display', d => d.parent === vis.hierarchicalData ? 'inline' : 'none')
+      .attr('class', 'circle-text')
       .text(d => d.data.label);
 
-    vis.svg.on("click", (event) => vis.zoom(event, vis.hierarchicalData));
+    // Allow for user to click overall background of svg to zoom out to global view
+    vis.svg.on("click", (event) => {
+      vis.zoom(event, vis.hierarchicalData); 
+      vis.renderVis();
+    });
     
-    vis.focus = vis.hierarchicalData;
     let view;
 
     vis.zoomTo = function (v) {
@@ -112,8 +141,6 @@ class CirclePackingPlot {
     }
 
     vis.zoom = function (event, d) {
-      const focus0 = vis.focus;
-
       vis.focus = d;
 
       const transition = vis.svg.transition()
@@ -134,57 +161,70 @@ class CirclePackingPlot {
     vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
   }
 
-  // TODO: Write comment for this
+  // Structure data from CSV data into data readable for d3.pack and d3.hierarchy
   structureData(data) {
+    // Group data by region, then country, then crash site
     let groupedData = d3.groups(
       data, 
       d => d['Region'], 
       d => d['Country'], 
       d => d['Crash site'] // TODO: Refactor this
     );
-
-    console.log(groupedData)
     
+    // Format grouped data into correct data format for d3.pack and d3.hierarchy
+    // All layers must have label and id, except for the individual crashes
+    // TODO: Refactor this to look nicer? Unsure how to approach that though...
     let formattedData = {
-      name: 'Crashes',
+      name: 'Crashes', // for global view
       children: groupedData.map(([region, countries]) => ({
-        label: region,
-        id: region,
+        label: region, // for visual text
+        id: region, // for tracking circle when rendering
         children: countries.map(([country, sites]) => ({
           label: country,
           id: `${region},${country}`,
-          children: sites.map(([site, rows]) => ({
+          children: sites.map(([site, crashes]) => ({
             label: site,
             id: `${region},${country},${site}`,
-            children: rows.map((row) => {
-              row['id'] = `${region},${country},${site},${row['Crash cause']}`;
-              row['label'] = '';
-              return row;
+            children: crashes.map((crash) => {
+              crash['id'] = `${region},${country},${site},${crash['Crash cause']}`;
+              crash['label'] = ''; // TODO: Consider displaying the total fatalities?
+              return crash;
             })
           }))
         }))
       }))
     };
 
-    console.log(formattedData)
-
     return formattedData;
   }
 
-  // TODO: Write a comment for this
+  // Creates packing layout for the specific data based on given width and height
   pack(data, width, height) {
+    // Packing function with custom padding set and size to be specified width and height
     let packData = d3.pack()
       .size([width, height])
       .padding(3);
 
     let dataHierarchy = d3.hierarchy(data)
       .sum(d => {
-        // If it's a crash cause node, use total fatalities
-        // Else do not use sum, just 
+        // Takes the returned value and sums it with descendant's value
+        // If it's a crash cause row, use total fatalities
+        // Else, return 0 so that the value is the sum of the total fatalities of its descendants
         return d['Total fatalities'] ? +d['Total fatalities'] : 0;
       })
-      .sort((a, b) => b.value - a.value);
+      .sort((a, b) => d3.descending(a.value, b.value));
 
     return packData(dataHierarchy);
+  }
+
+  // Grab the correct colours for each circle (crash cause vs others)
+  getColour(circleData) {
+    let vis = this;
+    if (circleData.depth <= 3) {
+      return vis.depthColorScale(circleData.depth);
+    }
+    else {
+      return vis.crashCauseScale(circleData.data['Crash cause'])
+    }
   }
 }

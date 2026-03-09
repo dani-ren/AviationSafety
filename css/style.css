@@ -15,6 +15,9 @@ body {
 }
 
 /* Circle-packing styles */
+.circle-packing-container {
+    border: #333;
+}
 
 .circle-packing-svg {
     max-width: 100%; 
@@ -22,6 +25,12 @@ body {
     display: block; 
     margin: 0 -14px;
     cursor: pointer;
+}
+
+.circle-text {
+    font: 10px sans-serif;
+    pointer-events: none;
+    text-anchor: middle;
 }
 
 #tooltip {
