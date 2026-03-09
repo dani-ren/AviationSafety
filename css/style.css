@@ -14,6 +14,43 @@ body {
     margin-top: 50px;
 }
 
+/* Circle-packing styles */
+.circle-packing-container {
+    display: flex;
+    align-items: flex-start;
+    flex-shrink: 1;
+}
+
+.circle-packing-svg {
+    height: auto; 
+    display: block; 
+    margin: 0 -14px;
+    cursor: pointer;
+}
+
+.circle-text {
+    font: 10px sans-serif;
+    pointer-events: none;
+    text-anchor: middle;
+}
+
+#circle-packing-legend-container {
+    flex-shrink: 0;
+}
+
+.circle-packing-legend-item {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.circle-packing-color-box {
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 2px;
+}
+
 #tooltip {
     position: absolute;
     display: none;
