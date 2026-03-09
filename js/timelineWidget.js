@@ -11,8 +11,8 @@ class TimelineWidget {
     constructor(_config, _data) {
         this.config = {
             parentElement: _config.parentElement,
-            containerWidth: 600,
-            containerHeight: 225,
+            containerWidth: 400,
+            containerHeight: 200,
             margin: {top: 50, right: 50, bottom: 50, left: 50},
         }
 
