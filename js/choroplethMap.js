@@ -193,6 +193,14 @@ class ChoroplethMap {
         // Clear any old legend before drawing again
         vis.legend.selectAll("*").remove();
 
+        vis.legend.append("text")
+            .attr("x", 0)
+            .attr("x", -17)
+            .attr("y", -15)
+            .style("font-size", "12px")
+            .style("font-weight", "600")
+            .text("Total Fatalities");
+
         const legendScale = d3.scaleLinear()
             .domain(vis.colorScale.domain())
             .range([legendHeight, 0]);
