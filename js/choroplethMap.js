@@ -106,6 +106,8 @@ class ChoroplethMap {
         vis.colorScale = d3.scaleLinear()
             .domain([0, vis.maxContinentFatalities])
             .range(["#f6d5d5", "#b30000"]);
+
+        vis.drawLegend();
         vis.renderVis();
     }
 
@@ -113,7 +115,7 @@ class ChoroplethMap {
         const vis = this;
 
         vis.continentLayer.selectAll(".continent")
-            .data(vis.continents)
+            .data(vis.continents, d => d.properties.name)
             .join("path")
             .attr("class", "continent")
             .attr("d", vis.path)
@@ -171,7 +173,7 @@ class ChoroplethMap {
 
         // Append the world map
         vis.countryLayer.selectAll(".country")
-            .data(vis.countries.features)
+            .data(vis.countries.features, d => d.properties.name)
             .join("path")
             .attr("class", "country")
             .attr("d", vis.path)
@@ -207,17 +209,17 @@ class ChoroplethMap {
                     .attr("stroke", "#333")
                     .attr("stroke-width", 0.5);
             });
+    }
 
-        // Legend section
+    drawLegend() {
+        const vis = this;
+
         const legendHeight = 150;
         const legendWidth = 20;
         const legendSteps = 6;
-
-        // Clear any old legend before drawing again
-        vis.legend.selectAll("*").remove();
+        const rectHeight = legendHeight / legendSteps;
 
         vis.legend.append("text")
-            .attr("x", 0)
             .attr("x", -17)
             .attr("y", -15)
             .style("font-size", "12px")
@@ -229,13 +231,12 @@ class ChoroplethMap {
             .range([legendHeight, 0]);
 
         const legendAxis = d3.axisRight(legendScale)
-            .tickValues([0, vis.maxContinentFatalities])
-
-        const rectHeight = legendHeight / legendSteps;
+            .tickValues([0, vis.maxContinentFatalities]);
 
         vis.legend.selectAll("rect")
             .data(d3.range(legendSteps))
-            .join("rect")
+            .enter()
+            .append("rect")
             .attr("x", 0)
             .attr("y", d => d * rectHeight)
             .attr("width", legendWidth)
