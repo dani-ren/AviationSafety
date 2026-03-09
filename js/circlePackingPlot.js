@@ -93,13 +93,31 @@ class CirclePackingPlot {
       .join('circle')
       .attr('class', 'circle')
       .attr('fill', d => vis.getColour(d))
-      .on('mouseover', function() { 
+      .on('mouseover', function(event, d) { 
         // Outline
         d3.select(this).attr('stroke', '#000');
+        if (d.depth === 4) { // TODO: Make this more generalizable
+          d3.select('#tooltip')
+          .style('display', 'block')
+          .style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
+          .style('top', (event.pageY + vis.config.tooltipPadding) + 'px')
+          .html(`
+            <div>${d.data['Schedule']}</div>
+            <hr>
+            <div><strong>Crash location: </strong></div>
+            <div>${d.data['Crash location']}</div>
+            <div>[${d.data['Crash site']}]</div>
+            <div>${d.data['Country']}, ${d.data['Region']}</div>
+            <br>
+            <div><strong>Total fatalities: </strong>${d.data['Total fatalities']}</div>
+            <div><strong>Crash cause: </strong>${d.data['Crash cause']}</div>
+          `);
+        }
       })
       .on('mouseout', function() { 
         // Stop outline
         d3.select(this).attr('stroke', null); 
+        d3.select('#tooltip').style('display', 'none');
       })
       // Click to zoom in and out
       .on('click', (event, d) => {
