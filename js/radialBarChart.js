@@ -28,11 +28,8 @@ class RadialBarChart {
 
         vis.yScale = d3.scaleLinear()
             .range([vis.config.innerRadius, vis.outerRadius]);
-        // vis.yScale = d3.scaleRadial()
-        //     .range([vis.config.innerRadius, vis.outerRadius]);
 
-        // colour palette - from https://observablehq.com/@d3/color-schemes - set 3
-        // TODO: update palette
+        // colour palette from https://observablehq.com/@d3/color-schemes - set 3
         vis.colourScale = d3.scaleOrdinal()
             .range(['#bebada', '#fb8072', '#80b1d3', '#fdb462', '#b3de69', '#fccde5']);
 
@@ -128,33 +125,6 @@ class RadialBarChart {
                 d3.select(this).attr('stroke', 'none');
                 tooltip.style('display', 'none');
             });
-
-        // arcGroups.selectAll('path')
-        //     .data(d => d)
-        //     .join('path')
-        //     .attr('d', vis.arc)
-        //     .on('mouseover', function (event, d) {
-        //         d3.select(this).attr('stroke', '#333').attr('stroke-width', 2);
-        //
-        //         const parentKey = d3.select(this.parentNode).datum().key;
-        //         const value = d[1] - d[0];
-        //         const timeStr = d.data[vis.groupKey];
-        //
-        //         tooltip.style('display', 'block')
-        //             .style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
-        //             .style('top', (event.pageY + vis.config.tooltipPadding) + 'px');
-        //         tooltip.html(`<strong>Time:</strong> ${timeStr}<br>
-        //               <strong>Phase:</strong> ${parentKey}<br>
-        //               <strong>Fatalities:</strong> ${value}`);
-        //     })
-        //     .on('mousemove', function (event) {
-        //         tooltip.style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
-        //             .style('top', (event.pageY + vis.config.tooltipPadding) + 'px');
-        //     })
-        //     .on('mouseout', function () {
-        //         d3.select(this).attr('stroke', 'none');
-        //         tooltip.style('display', 'none');
-        //     });
 
         // draw x axis
         vis.xAxisG.selectAll('*').remove();
