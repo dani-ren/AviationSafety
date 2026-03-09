@@ -6,40 +6,39 @@
  *
  * Current functionalities:
  * Loads the plane crash dataset and world map TopoJSON
- * Aggregates crash fatalities by country and then joins with geographic map data
- * Initializes the choropleth map (see choroplethMap.js)
+ * Aggregates crash fatalities by country and prepares data for continent-level mapping
+ * Initializes the choropleth map with continents (see choroplethMap.js)
  *
  * Additional visualizations will be integrated!
  */
 
-console.log("main.js is working"); // TODO: delete logs
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
-    d3.json('data/world.topo.json')
-]).then(([crashData, worldData]) => {
-    // choropleth
-    console.log(crashData.length);
-    console.log(worldData.objects);
+    d3.json('data/world.topo.json'),
+    d3.json('data/countries.geojson')
+]).then(([crashData, worldData, countryFeatures]) => {
 
-    // Group the crash dataset by country and sum the fatalities
+    // Sum fatalities by country
     const fatalitiesByCountry = d3.rollup(
         crashData,
         rows => d3.sum(rows, d => +d["Total fatalities"] || 0),
         d => (d.Country || "").trim()
     );
-    console.log("fatalitiesByCountry:", fatalitiesByCountry);
+    const continentByCountry = createCountryContinentLookup(countryFeatures);
 
-    // Combine datasets, extract country name and map to total crashes
-    worldData.objects["world.geo"].geometries.forEach(d => {
-        const countryName = (d.properties.name);
-        d.properties.totalFatalities = fatalitiesByCountry.get(countryName) || 0;
-    });
+    attachMapDataToCountries(worldData, fatalitiesByCountry, continentByCountry);
+
+    const continents = buildContinentFeatures(worldData);
 
     new ChoroplethMap(
+        { parentElement: "#map" },
         {
-            parentElement: "#map"
-        },
-        worldData
+            world: worldData,
+            continents: {
+                type: "FeatureCollection",
+                features: continents
+            }
+        }
     );
 
     // radial bar chart
@@ -94,7 +93,7 @@ Promise.all([
     ];
 
     allBins.forEach(bin => {
-        let obj = {timeBin: bin};
+        let obj = { timeBin: bin };
 
         // initialize all phases to 0
         phaseArray.forEach(p => {
