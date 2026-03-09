@@ -5,8 +5,8 @@ class RadialBarChart {
         this.config = {
             parentElement: _config.parentElement,
             legendElement: _config.legendElement,
-            containerWidth: 600,
-            containerHeight: 500,
+            containerWidth: 400,
+            containerHeight: 400,
             tooltipPadding: 15,
             margin: {top: 40, right: 40, bottom: 40, left: 40},
             innerRadius: 80
