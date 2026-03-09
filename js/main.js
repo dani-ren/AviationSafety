@@ -6,126 +6,69 @@
  *
  * Current functionalities:
  * Loads the plane crash dataset and world map TopoJSON
- * Aggregates crash fatalities by country and then joins with geographic map data
- * Initializes the choropleth map (see choroplethMap.js)
+ * Aggregates crash fatalities by country and prepares data for continent-level mapping
+ * Initializes the choropleth map with continents (see choroplethMap.js)
  *
  * Additional visualizations will be integrated!
  */
 
-console.log("main.js is working"); // TODO: delete logs
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
-    d3.json('data/world.topo.json')
-]).then(([crashData, worldData]) => {
-    // choropleth
-    console.log(crashData.length);
-    console.log(worldData.objects);
+    d3.json('data/world.topo.json'),
+    d3.json('data/countries.geojson')
+]).then(([crashData, worldData, countryFeatures]) => {
 
-    // Group the crash dataset by country and sum the fatalities
+    // Sum fatalities by country
     const fatalitiesByCountry = d3.rollup(
         crashData,
-        rows => d3.sum(rows, d => +d["Total fatalities"] || 0),
-        d => (d.Country || "").trim()
+        rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
+        d => (d.Country || '').trim()
     );
-    console.log("fatalitiesByCountry:", fatalitiesByCountry);
+    const continentByCountry = createCountryContinentLookup(countryFeatures);
 
-    // Combine datasets, extract country name and map to total crashes
-    worldData.objects["world.geo"].geometries.forEach(d => {
-        const countryName = (d.properties.name);
-        d.properties.totalFatalities = fatalitiesByCountry.get(countryName) || 0;
-    });
+    attachMapDataToCountries(worldData, fatalitiesByCountry, continentByCountry);
+
+    const continents = buildContinentFeatures(worldData);
 
     new ChoroplethMap(
+        { parentElement: '#map' },
         {
-            parentElement: "#map"
-        },
-        worldData
+            world: worldData,
+            continents: {
+                type: 'FeatureCollection',
+                features: continents
+            }
+        }
     );
 
     // radial bar chart
-    let cleanedRadialData = [];
-    let uniquePhases = new Set();
-
-    // filter missing times and create 2-hour bins
-    crashData.forEach(d => {
-        if (!d.Time || d.Time.trim() === "" || d.Time.toLowerCase() === "unknown") {
-            return
-        }
-
-        let hourMatch = d.Time.match(/(\d+)H/);
-        // if there is a number before H, use it, otherwise default to 0
-        let hour = hourMatch ? parseInt(hourMatch[1]) : 0;
-
-        let binStart = Math.floor(hour / 2) * 2;
-        let binEnd = binStart + 2;
-        let binString = `${binStart.toString().padStart(2, '0')}:00-${binEnd.toString().padStart(2, '0')}:00`;
-
-        let phase = d["Flight phase"];
-
-        // handle blank phases
-        if (!phase || phase.trim() === "") {
-            phase = "Other";
-        }
-
-        uniquePhases.add(phase);
-
-        cleanedRadialData.push({
-            timeBin: binString,
-            phase: phase,
-            fatalities: +d["Total fatalities"] || 0
-        });
-    });
-
-    let phaseArray = Array.from(uniquePhases);
-
-    // aggregate fatalities by time bin and phase
-    let rollupData = d3.rollup(cleanedRadialData,
-        v => d3.sum(v, leaf => leaf.fatalities),
-        d => d.timeBin,
-        d => d.phase
-    );
-
-    // convert to wide format for d3.stack
-    let formattedRadialData = [];
-    const allBins = [
-        "00:00-02:00", "02:00-04:00", "04:00-06:00", "06:00-08:00",
-        "08:00-10:00", "10:00-12:00", "12:00-14:00", "14:00-16:00",
-        "16:00-18:00", "18:00-20:00", "20:00-22:00", "22:00-24:00"
-    ];
-
-    allBins.forEach(bin => {
-        let obj = {timeBin: bin};
-
-        // initialize all phases to 0
-        phaseArray.forEach(p => {
-            obj[p] = 0;
-        });
-
-        // populate actual numbers
-        if (rollupData.has(bin)) {
-            let phaseMap = rollupData.get(bin);
-            phaseArray.forEach(p => {
-                if (phaseMap.has(p)) {
-                    obj[p] = phaseMap.get(p);
-                }
-            });
-        }
-        formattedRadialData.push(obj);
-    });
+    const formattedRadialData = prepareRadialData(crashData);
 
     new RadialBarChart({
         parentElement: '#radial',
         legendElement: '#radial-legend'
     }, formattedRadialData);
 
+    // Parse dates to put them in date objects for easy access in timeline widget
+
+    const parseDate = d3.timeParse('%Y-%m-%d');
+
+    crashData.forEach( d=> {
+        d.Date = parseDate(d.Date)
+        d.fatalities = +d['Total fatalities'] || 0;
+    });
+
+    new TimelineWidget({
+        parentElement: '#timeline-widget',
+    }, crashData);
+
     // Circle-packing plot
 
     let circlePackingPlot = new CirclePackingPlot({
         parentElement: '#circle-packing'
     }, crashData);
-    
 }).catch(error => {
-    console.error("Error loading the choropleth map!", error);
+    console.error('Error loading the choropleth map!', error);
 });
 
 
