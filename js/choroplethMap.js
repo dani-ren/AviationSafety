@@ -63,14 +63,13 @@ class ChoroplethMap {
             );
 
         // Initialize projection (to convert the longitude/latitude coordinates to x/y pixels)
-        // tutorial uses this, may need to change to a different projection since it distorts the poles
         vis.projection = d3.geoMercator();
         // Path generator to convert shapes into SVG path strings to draw
         vis.path = d3.geoPath().projection(vis.projection);
         vis.continentLayer = vis.chart.append("g").attr("class", "continents");
         vis.countryLayer = vis.chart.append("g").attr("class", "countries").style("display", "none");
 
-        // double click anywhere on map area to zoom out
+        // Double click anywhere on map area to zoom out
         vis.svg.on("dblclick", () => {
 
             vis.chart.transition()
@@ -95,34 +94,14 @@ class ChoroplethMap {
             vis.world.objects["world.geo"]
         );
 
-        // logs
-        // console.table(
-        //     vis.countries.features.map(d => ({
-        //         country: d.properties.name,
-        //         continent: d.properties.continent,
-        //         fatalities: d.properties.totalFatalities
-        //     }))
-        // );
-
         vis.continents = vis.continentsGeo.features;
 
-        // fit projection to the geojson FeatureCollection of countries
         vis.projection.fitSize([vis.width, vis.height], vis.countries);
-
-        // we probbaly don't need this if we are just going to scale to the country fatality for the colour scale
-        // const maxCountryFatalities = d3.max(
-        //     vis.countries.features,
-        //     d => d.properties.totalFatalities || 0
-        // ) || 0;
 
         vis.maxContinentFatalities = d3.max(
             vis.continents,
             d => d.properties.totalFatalities || 0
         ) || 0;
-
-        // use a shared colour scale to work for both levels, so take the max 
-        // covers the case of missing or incomplete data but tbh our dataset seems fine so maybe remove this line
-        // const maxFatalities = Math.max(maxCountryFatalities, maxContinentFatalities);
 
         vis.colorScale = d3.scaleLinear()
             .domain([0, vis.maxContinentFatalities])
@@ -143,8 +122,7 @@ class ChoroplethMap {
                 if (value > 0) {
                     return vis.colorScale(value);
                 } else {
-                    return "#ccc"; // unsure -  should 0 fatalities be shown in gray or use the lightest red in the scale? 
-                    // ie we want to distinguish between "no crashes" and "missing data"?
+                    return "#ccc";
                 }
             })
             .attr("stroke", "#333")
@@ -152,14 +130,14 @@ class ChoroplethMap {
             .style("cursor", "pointer")
             .on("click", function (event, continent) {
 
-                // get the bounds, corners, width/height, center of the continents
+                // Get the bounds, corners, width/height, center of the continents
                 const bounds = vis.path.bounds(continent);
                 const dx = bounds[1][0] - bounds[0][0];
                 const dy = bounds[1][1] - bounds[0][1];
                 const x = (bounds[0][0] + bounds[1][0]) / 2;
                 const y = (bounds[0][1] + bounds[1][1]) / 2;
 
-                // zoom scale
+                // Zoom scale
                 const scale = Math.max(1, Math.min(5, 0.9 / Math.max(dx / vis.width, dy / vis.height))); // 5x max zoom, fill 90% of screen with padding
                 const translate = [vis.width / 2 - scale * x, vis.height / 2 - scale * y];
 
@@ -212,7 +190,7 @@ class ChoroplethMap {
         const legendWidth = 20;
         const legendSteps = 6;
 
-        // clear any old legend before drawing again
+        // Clear any old legend before drawing again
         vis.legend.selectAll("*").remove();
 
         const legendScale = d3.scaleLinear()
@@ -239,6 +217,6 @@ class ChoroplethMap {
             .attr("transform", `translate(${legendWidth},0)`)
             .call(legendAxis)
             .call(g => g.select(".domain").remove())
-            .call(g => g.selectAll(".tick line").remove()); // get rid of legend ticks since our m2 report didn't have them, only keep the max/min nums
+            .call(g => g.selectAll(".tick line").remove());
     }
 }

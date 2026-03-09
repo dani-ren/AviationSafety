@@ -1,6 +1,4 @@
-// mappings for countries that should belong to a real continent 
-// TODO: Russia is lowkey part of Asia rn, we may need more complex geometric processing if we 
-// want to be geographically correct
+// Mappings for countries that should belong to a real continent 
 const CONTINENT_OVERRIDES = {
     "Republic of Korea": "Asia",
     "Democratic People's Republic of Korea": "Asia",
@@ -31,14 +29,13 @@ const CONTINENT_OVERRIDES = {
  * Extracts continent information from the country features and removes invalid continent categories
  */
 function createCountryContinentLookup(countryFeatures) {
-    // map country -> continent
-    const continentByCountry = new Map(); // data structure map lol not geographic map
+    // Map country -> continent
+    const continentByCountry = new Map();
 
     countryFeatures.features.forEach(feature => {
         const name = feature.properties.ADMIN;
         let continent = feature.properties.CONTINENT;
 
-        // fix continent categories
         if (continent == "Other" || continent == "Seven seas (open ocean)") {
             continent = null;
         }
@@ -50,7 +47,7 @@ function createCountryContinentLookup(countryFeatures) {
 }
 
 /**
- * Adds fatality totals and continent labels to each country geometry in the topojson dataset.
+ * Adds fatality totals and continent labels to each country geometry in the topojson dataset
  */
 function attachMapDataToCountries(worldData, fatalitiesByCountry, continentByCountry) {
     worldData.objects["world.geo"].geometries.forEach(geometry => {
@@ -74,14 +71,14 @@ function attachMapDataToCountries(worldData, fatalitiesByCountry, continentByCou
  */
 function buildContinentFeatures(worldData) {
     const geometries = worldData.objects["world.geo"].geometries;
-    // compute continent totals
+    // Compute continent totals
     const fatalitiesByContinent = d3.rollup(
         geometries,
         rows => d3.sum(rows, d => d.properties.totalFatalities || 0),
         d => d.properties.continent
     );
 
-    // one polygon per continent
+    // One polygon per continent
     return d3.groups(geometries, d => d.properties.continent)
         .map(([name, continentGeometries]) => ({
             type: "Feature",

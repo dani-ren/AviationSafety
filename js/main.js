@@ -12,14 +12,13 @@
  * Additional visualizations will be integrated!
  */
 
-console.log("main.js is working"); // TODO: delete logs
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
     d3.json('data/world.topo.json'),
     d3.json('data/countries.geojson')
 ]).then(([crashData, worldData, countryFeatures]) => {
 
-    // sum fatalities by country
+    // Sum fatalities by country
     const fatalitiesByCountry = d3.rollup(
         crashData,
         rows => d3.sum(rows, d => +d["Total fatalities"] || 0),
