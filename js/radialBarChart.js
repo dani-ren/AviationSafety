@@ -7,6 +7,7 @@ class RadialBarChart {
             legendElement: _config.legendElement,
             containerWidth: 600,
             containerHeight: 500,
+            tooltipPadding: 15,
             margin: {top: 40, right: 40, bottom: 40, left: 40},
             innerRadius: 80
         }
@@ -25,13 +26,12 @@ class RadialBarChart {
             .range([0, 2 * Math.PI])
             .align(0);
 
-        vis.yScale = d3.scaleRadial()
+        vis.yScale = d3.scaleLinear()
             .range([vis.config.innerRadius, vis.outerRadius]);
 
-        // colour palette - from https://observablehq.com/@d3/color-schemes
-        // TODO: update palette
+        // colour palette from https://observablehq.com/@d3/color-schemes - set 3
         vis.colourScale = d3.scaleOrdinal()
-            .range(["#bebada", "#fb8072", "#80b1d3", "#fdb462", "#b3de69", "#fccde5", "#d9d9d9", "#bc80bd", "#ccebc5", "#ffed6f"]);
+            .range(['#bebada', '#fb8072', '#80b1d3', '#fdb462', '#b3de69', '#fccde5']);
 
         vis.svg = d3.select(vis.config.parentElement)
             .append('svg')
@@ -48,7 +48,7 @@ class RadialBarChart {
         // legend container
         vis.legendSvg = d3.select(vis.config.legendElement)
             .append('svg')
-            .attr('width', 150)
+            .attr('width', 220)
             .attr('height', 200);
 
         vis.updateVis();
@@ -57,7 +57,7 @@ class RadialBarChart {
     updateVis() {
         let vis = this;
 
-        vis.groupKey = "timeBin";
+        vis.groupKey = 'timeBin';
         vis.keys = Object.keys(vis.data[0]).filter(k => k !== vis.groupKey);
 
         vis.stack = d3.stack().keys(vis.keys);
@@ -80,7 +80,7 @@ class RadialBarChart {
 
     renderVis() {
         let vis = this;
-        const tooltip = d3.select("#tooltip");
+        const tooltip = d3.select('#tooltip');
 
         // draw arcs
         let arcGroups = vis.arcGroup.selectAll('.series')
@@ -89,10 +89,20 @@ class RadialBarChart {
             .attr('class', 'series')
             .attr('fill', d => vis.colourScale(d.key));
 
-        arcGroups.selectAll('path')
+        const barThickness = 42;
+        arcGroups.selectAll('rect')
             .data(d => d)
-            .join('path')
-            .attr('d', vis.arc)
+            .join('rect')
+            .attr('class', 'mark')
+            .attr('x', d => vis.yScale(d[0]))
+            .attr('y', -barThickness / 2)
+            .attr('width', d => vis.yScale(d[1]) - vis.yScale(d[0]))
+            .attr('height', barThickness)
+            .attr('transform', d => {
+                const angleRad = vis.xScale(d.data[vis.groupKey]) + (vis.xScale.bandwidth() / 2);
+                const angleDeg = (angleRad * 180 / Math.PI) - 90;
+                return `rotate(${angleDeg})`;
+            })
             .on('mouseover', function (event, d) {
                 d3.select(this).attr('stroke', '#333').attr('stroke-width', 2);
 
@@ -100,20 +110,20 @@ class RadialBarChart {
                 const value = d[1] - d[0];
                 const timeStr = d.data[vis.groupKey];
 
-                tooltip.transition().duration(200).style("opacity", .9);
+                tooltip.style('display', 'block');
                 tooltip.html(`<strong>Time:</strong> ${timeStr}<br>
                               <strong>Phase:</strong> ${parentKey}<br>
                               <strong>Fatalities:</strong> ${value}`)
-                    .style("left", (event.pageX + 15) + "px")
-                    .style("top", (event.pageY - 28) + "px");
+                    .style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
+                    .style('top', (event.pageY - vis.config.tooltipPadding) + 'px');
             })
             .on('mousemove', function (event) {
-                tooltip.style("left", (event.pageX + 15) + "px")
-                    .style("top", (event.pageY - 28) + "px");
+                tooltip.style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
+                    .style('top', (event.pageY - vis.config.tooltipPadding) + 'px');
             })
             .on('mouseout', function () {
                 d3.select(this).attr('stroke', 'none');
-                tooltip.transition().duration(500).style("opacity", 0);
+                tooltip.style('display', 'none');
             });
 
         // draw x axis
@@ -135,10 +145,10 @@ class RadialBarChart {
             )
             .call(g => g.append('text')
                 .attr('transform', d => (vis.xScale(d) + Math.PI / 2) % (2 * Math.PI) < Math.PI
-                    ? 'rotate(90)translate(0,20)'
-                    : 'rotate(-90)translate(0,-12)')
+                    ? 'rotate(90)translate(0,16)'
+                    : 'rotate(-90)translate(0,-9)')
                 .attr('font-size', '11px')
-                .attr('font-weight', 'bold')
+                .attr('font-weight', '550')
                 .attr('font-family', 'sans-serif')
                 .text(d => {
                     let startHourStr = d.split(':')[0];
@@ -154,7 +164,6 @@ class RadialBarChart {
         vis.yAxisG.append('text')
             .attr('y', d => -vis.yScale(vis.yScale.ticks(5).pop()))
             .attr('dy', '-1em')
-            .attr('font-weight', 'bold')
             .attr('font-family', 'sans-serif')
             .text('Total Fatalities');
 
