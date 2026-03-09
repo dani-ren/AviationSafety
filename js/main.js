@@ -121,8 +121,9 @@ Promise.all([
     // Circle-packing plot
 
     let circlePackingPlot = new CirclePackingPlot({
-        parentElement: '#circle-pack'
-    });
+        parentElement: '#circle-packing'
+    }, crashData);
+    
 }).catch(error => {
     console.error("Error loading the choropleth map!", error);
 });
