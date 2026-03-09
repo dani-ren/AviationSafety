@@ -184,6 +184,29 @@ class ChoroplethMap {
             })
             .attr("stroke", "#333")
             .attr("stroke-width", 0.5)
+            .on("mouseover", function (event, d) {
+                vis.tooltip
+                    .style("opacity", 1)
+                    .html(`
+                <strong>${d.properties.name}</strong><br>
+                ${(d.properties.totalFatalities || 0)} Total Fatalities
+            `);
+                d3.select(this)
+                    .attr("stroke", "#000")
+                    .raise()
+                    .attr("stroke-width", 2);
+            })
+            .on("mousemove", function (event) {
+                vis.tooltip
+                    .style("left", (event.pageX + 15) + "px")
+                    .style("top", (event.pageY - 30) + "px");
+            })
+            .on("mouseout", function () {
+                vis.tooltip.style("opacity", 0);
+                d3.select(this)
+                    .attr("stroke", "#333")
+                    .attr("stroke-width", 0.5);
+            });
 
         // Legend section
         const legendHeight = 150;
@@ -192,6 +215,14 @@ class ChoroplethMap {
 
         // Clear any old legend before drawing again
         vis.legend.selectAll("*").remove();
+
+        vis.legend.append("text")
+            .attr("x", 0)
+            .attr("x", -17)
+            .attr("y", -15)
+            .style("font-size", "12px")
+            .style("font-weight", "600")
+            .text("Total Fatalities");
 
         const legendScale = d3.scaleLinear()
             .domain(vis.colorScale.domain())
