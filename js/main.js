@@ -117,6 +117,20 @@ Promise.all([
         parentElement: '#radial',
         legendElement: '#radial-legend'
     }, formattedRadialData);
+
+    // Parse dates to put them in date objects for easy access in timeline widget
+
+    const parseDate = d3.timeParse("%Y-%m-%d");
+
+    crashData.forEach( d=> {
+        d.Date = parseDate(d.Date)
+        d.fatalities = +d["Total fatalities"] || 0;
+    });
+
+    new TimelineWidget({
+        parentElement: '#timeline-widget',
+    }, crashData);
+
 }).catch(error => {
     console.error("Error loading the choropleth map!", error);
 });
