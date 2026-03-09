@@ -1,5 +1,7 @@
 // Reference: https://github.com/UBC-InfoVis/447-materials/blob/26Jan/programming-assignments/skeletons/p2/assignment.md
 // Reference: https://observablehq.com/@d3/zoomable-circle-packing
+// Reference: https://codesandbox.io/p/sandbox/github/UBC-InfoVis/2021-436V-examples/tree/master/d3-interactive-scatter-plot
+// Reference: https://github.com/UBC-InfoVis/447-materials/blob/26Jan/programming-assignments/skeletons/p1/assignment.md
 
 class CirclePackingPlot {
 
@@ -22,6 +24,7 @@ class CirclePackingPlot {
     }
     this.plotData = data;
     this.fullData = data;
+    this.selectedCrashCause = [];
     this.initVis();
   }
 
@@ -50,9 +53,9 @@ class CirclePackingPlot {
       .domain(['Weather', 'Technical failure', 'Human factor', 'Terrorism act, Hijacking, Sabotage', 'Other causes', 'Unknown'])
       .range(['hsl(190, 93.30%, 76.70%)', 'hsl(61, 81.60%, 70.20%)', 'hsl(273, 89.20%, 78.20%)', 'hsl(4, 90.00%, 78.20%)', 'hsl(118, 85.10%, 71.00%)', 'hsl(0, 0.00%, 69.40%)']);
     
-    // Create once
+    // Create groups for the elements and legend
     vis.circles = vis.svg.append('g');
-    vis.texts = vis.svg.append('g');
+    vis.labels = vis.svg.append('g');
     
     vis.updateVis();
   }
@@ -116,7 +119,7 @@ class CirclePackingPlot {
       });
 
     // Render all text labels desired
-    vis.label = vis.texts.selectAll('.circle-text')
+    vis.nodeLabel = vis.labels.selectAll('.circle-text')
       .data(vis.hierarchicalData.descendants().filter(d => d.depth === vis.focus.depth + 1 && d.parent === vis.focus && d.depth !== 4), d => d.data.id)
       .join('text')
       .attr('class', 'circle-text')
@@ -132,6 +135,48 @@ class CirclePackingPlot {
     if (!vis.isZooming) {
       vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
     }
+
+    vis.renderLegend();
+  }
+  
+  // Render legend for crash causes
+  renderLegend() {
+    let vis = this;
+
+    // Select crash cause legend
+    vis.legend = d3.select('#circle-packing-legend') // TODO: Refactor legend for CSS styling
+      .selectAll('.circle-packing-legend-item')
+      .data(vis.crashCauseScale.domain(), d => d)
+      .join('li') // Create a list item per cause
+      .attr('class', 'circle-packing-legend-item')
+      .classed('active', d => vis.selectedCrashCause.includes(d)) // set active if toggled
+      .attr('data-cause', d => d)
+      .on('click', function () {
+        // Get whether the crash cause is currently selected or not
+        let isSelected = d3.select(this).classed('active');
+        d3.select(this).classed('active', !isSelected);
+
+        // Append all selected crash causes
+        vis.selectedCrashCause = [];
+        d3.selectAll('.circle-packing-legend-item.active').each(function () {
+          vis.selectedCrashCause.push(this.dataset.cause);
+        });
+
+        vis.renderLegend();
+      });
+
+    // Create the colour box and the text
+    vis.legend.selectAll('.circle-packing-color-box')
+      .data(d => [d])
+      .join('span')
+      .attr('class', 'circle-packing-color-box')
+      .style('background-color', d => vis.crashCauseScale(d));
+    vis.legend.selectAll('.circle-packing-category-text')
+      .data(d => [d])
+      .join('span')
+      .attr('class', 'circle-packing-category-text')
+      .text(d => d)
+      .style('color', d => (vis.selectedCrashCause.includes(d) ? 'black' : 'grey'));
   }
 
   // Structure data from CSV data into data readable for d3.pack and d3.hierarchy
@@ -141,7 +186,7 @@ class CirclePackingPlot {
       data, 
       d => d['Region'], 
       d => d['Country'], 
-      d => d['Crash site'] // TODO: Refactor this
+      d => d['Crash site'] // TODO: Refactor this?
     );
     
     // Format grouped data into correct data format for d3.pack and d3.hierarchy
@@ -209,7 +254,7 @@ class CirclePackingPlot {
     vis.view = newView;
 
     // Make sure that circles are translated and scaled appropriately
-    vis.label.attr("transform", d => `translate(${(d.x - newView[0]) * zoomFactor},${(d.y - newView[1]) * zoomFactor})`);
+    vis.nodeLabel.attr("transform", d => `translate(${(d.x - newView[0]) * zoomFactor},${(d.y - newView[1]) * zoomFactor})`);
     vis.node.attr("transform", d => `translate(${(d.x - newView[0]) * zoomFactor},${(d.y - newView[1]) * zoomFactor})`);
     vis.node.attr("r", d => d.r * zoomFactor);
   }
@@ -222,12 +267,12 @@ class CirclePackingPlot {
     vis.isZooming = true;
 
     // Create transition
-    let transition = vis.svg.transition()
+    vis.svg.transition()
         .duration(event.altKey ? 7500 : 750) // Slow for fun!
         .tween("zoom", d => {
           // Create intermediate zoom location and scaling based on progress
-          let i = d3.interpolateZoom(vis.view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
-          return progress => {console.log(i, progress); vis.zoomTo(i(progress))};
+          let interpolator = d3.interpolateZoom(vis.view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
+          return progress => vis.zoomTo(interpolator(progress));
         });
   }
 }
