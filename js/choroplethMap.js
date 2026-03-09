@@ -184,6 +184,22 @@ class ChoroplethMap {
             })
             .attr("stroke", "#333")
             .attr("stroke-width", 0.5)
+            .on("mouseover", function (event, d) {
+                vis.tooltip
+                    .style("opacity", 1)
+                    .html(`
+                <strong>${d.properties.name}</strong><br>
+                ${(d.properties.totalFatalities || 0)} Total Fatalities
+            `);
+            })
+            .on("mousemove", function (event) {
+                vis.tooltip
+                    .style("left", (event.pageX + 15) + "px")
+                    .style("top", (event.pageY - 30) + "px");
+            })
+            .on("mouseout", function () {
+                vis.tooltip.style("opacity", 0);
+            });
 
         // Legend section
         const legendHeight = 150;
