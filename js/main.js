@@ -12,7 +12,7 @@
  * Additional visualizations will be integrated!
  */
 
-console.log("main.js is working"); // TODO: delete logs
+console.log('main.js is working'); // TODO: delete logs
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
     d3.json('data/world.topo.json')
@@ -24,20 +24,20 @@ Promise.all([
     // Group the crash dataset by country and sum the fatalities
     const fatalitiesByCountry = d3.rollup(
         crashData,
-        rows => d3.sum(rows, d => +d["Total fatalities"] || 0),
-        d => (d.Country || "").trim()
+        rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
+        d => (d.Country || '').trim()
     );
-    console.log("fatalitiesByCountry:", fatalitiesByCountry);
+    console.log('fatalitiesByCountry:', fatalitiesByCountry);
 
     // Combine datasets, extract country name and map to total crashes
-    worldData.objects["world.geo"].geometries.forEach(d => {
+    worldData.objects['world.geo'].geometries.forEach(d => {
         const countryName = (d.properties.name);
         d.properties.totalFatalities = fatalitiesByCountry.get(countryName) || 0;
     });
 
     new ChoroplethMap(
         {
-            parentElement: "#map"
+            parentElement: '#map'
         },
         worldData
     );
@@ -48,7 +48,7 @@ Promise.all([
 
     // filter missing times and create 2-hour bins
     crashData.forEach(d => {
-        if (!d.Time || d.Time.trim() === "" || d.Time.toLowerCase() === "unknown") {
+        if (!d.Time || d.Time.trim() === '' || d.Time.toLowerCase() === 'unknown') {
             return
         }
 
@@ -59,12 +59,16 @@ Promise.all([
         let binStart = Math.floor(hour / 2) * 2;
         let binEnd = binStart + 2;
         let binString = `${binStart.toString().padStart(2, '0')}:00-${binEnd.toString().padStart(2, '0')}:00`;
+        // if we decide on 1hr bins
+        // let binStart = hour;
+        // let binEnd = hour + 1;
+        // let binString = `${binStart.toString().padStart(2, '0')}:00-${binEnd.toString().padStart(2, '0')}:00`;
 
-        let phase = d["Flight phase"];
+        let phase = d['Flight phase'];
 
         // handle blank phases
-        if (!phase || phase.trim() === "") {
-            phase = "Other";
+        if (!phase || phase.trim() === '') {
+            phase = 'Other';
         }
 
         uniquePhases.add(phase);
@@ -72,7 +76,7 @@ Promise.all([
         cleanedRadialData.push({
             timeBin: binString,
             phase: phase,
-            fatalities: +d["Total fatalities"] || 0
+            fatalities: +d['Total fatalities'] || 0
         });
     });
 
@@ -88,10 +92,19 @@ Promise.all([
     // convert to wide format for d3.stack
     let formattedRadialData = [];
     const allBins = [
-        "00:00-02:00", "02:00-04:00", "04:00-06:00", "06:00-08:00",
-        "08:00-10:00", "10:00-12:00", "12:00-14:00", "14:00-16:00",
-        "16:00-18:00", "18:00-20:00", "20:00-22:00", "22:00-24:00"
+        '00:00-02:00', '02:00-04:00', '04:00-06:00', '06:00-08:00',
+        '08:00-10:00', '10:00-12:00', '12:00-14:00', '14:00-16:00',
+        '16:00-18:00', '18:00-20:00', '20:00-22:00', '22:00-24:00'
     ];
+    // if we decide on 1hr bins
+    // const allBins = [
+    //     '00:00-01:00', '01:00-02:00', '02:00-03:00', '03:00-04:00',
+    //     '04:00-05:00', '05:00-06:00', '06:00-07:00', '07:00-08:00',
+    //     '08:00-09:00', '09:00-10:00', '10:00-11:00', '11:00-12:00',
+    //     '12:00-13:00', '13:00-14:00', '14:00-15:00', '15:00-16:00',
+    //     '16:00-17:00', '17:00-18:00', '18:00-19:00', '19:00-20:00',
+    //     '20:00-21:00', '21:00-22:00', '22:00-23:00', '23:00-24:00'
+    // ];
 
     allBins.forEach(bin => {
         let obj = {timeBin: bin};
@@ -111,6 +124,7 @@ Promise.all([
             });
         }
         formattedRadialData.push(obj);
+        console.log('data', rollupData, obj, formattedRadialData)
     });
 
     new RadialBarChart({
@@ -118,7 +132,7 @@ Promise.all([
         legendElement: '#radial-legend'
     }, formattedRadialData);
 }).catch(error => {
-    console.error("Error loading the choropleth map!", error);
+    console.error('Error loading the choropleth map!', error);
 });
 
 
