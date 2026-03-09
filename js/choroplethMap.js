@@ -191,6 +191,10 @@ class ChoroplethMap {
                 <strong>${d.properties.name}</strong><br>
                 ${(d.properties.totalFatalities || 0)} Total Fatalities
             `);
+                d3.select(this)
+                    .attr("stroke", "#000")
+                    .raise()
+                    .attr("stroke-width", 2);
             })
             .on("mousemove", function (event) {
                 vis.tooltip
@@ -199,6 +203,9 @@ class ChoroplethMap {
             })
             .on("mouseout", function () {
                 vis.tooltip.style("opacity", 0);
+                d3.select(this)
+                    .attr("stroke", "#333")
+                    .attr("stroke-width", 0.5);
             });
 
         // Legend section
