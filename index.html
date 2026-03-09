@@ -16,23 +16,21 @@
             <h2>Total Fatalities Per Year</h2>
         </section>
 
-        <!-- Radial Bar Chart -->
-        <section id="radial-bar-chart-section">
-            <h2>Total Fatalities; Flight Phase vs Time of Crash</h2>
-            
-            <div class="radial-container">
-                <div id="radial"></div>
-                <div id="radial-legend"></div>
-            </div>
-        </section>
-    </div>
-    <div>
-        <!-- Choropleth visualization container -->
-        <section id="choropleth-map-section">
-            <h2>Global Crash Distribution</h2>
+    <!-- Choropleth visualization container -->
+    <section id="choropleth-map-section">
+        <h2>Crash Distribution by Country</h2>
+        <div id="map"></div> <!-- SVG container where D3 map will be rendered -->
+    </section>
 
-            <div id="map"></div> <!-- SVG container where D3 map will be rendered -->
-        </section>
+    <section id="radial-bar-chart-section">
+        <h2>Flight Phase vs Time of Crash</h2>
+
+        <div class="radial-container">
+            <div id="radial"></div>
+            <div id="radial-legend"></div>
+        </div>
+
+    </section>
 
         <!-- Circle-Packing -->
         <section id="circle-packing-plot-section">
