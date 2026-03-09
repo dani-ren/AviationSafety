@@ -41,7 +41,7 @@ Promise.all([
         }
     );
 
-    // radial bar chart
+    // Radial bar chart
     const formattedRadialData = prepareRadialData(crashData);
 
     new RadialBarChart({
