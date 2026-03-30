@@ -52,11 +52,11 @@ class CirclePackingPlot {
     vis.crashCauseScale = d3.scaleOrdinal()
       .domain(['Weather', 'Technical failure', 'Human factor', 'Terrorism act, Hijacking, Sabotage', 'Other causes', 'Unknown'])
       .range(['hsl(190, 93.30%, 76.70%)', 'hsl(61, 81.60%, 70.20%)', 'hsl(273, 89.20%, 78.20%)', 'hsl(4, 90.00%, 78.20%)', 'hsl(118, 85.10%, 71.00%)', 'hsl(0, 0.00%, 69.40%)']);
-    
+
     // Create groups for the elements and legend
     vis.circles = vis.svg.append('g');
     vis.labels = vis.svg.append('g');
-    
+
     vis.updateVis();
   }
 
@@ -66,7 +66,8 @@ class CirclePackingPlot {
 
     // TEMP - TODO: REMOVE
     let year = new Date(`2001-03-01`).getFullYear();
-    vis.plotData = vis.plotData.filter(d => new Date(d['Date']).getFullYear() === year);
+    // To ensure that udpatevis doesn't re-filter something already filtered
+    vis.plotData = vis.fullData.filter(d => new Date(d['Date']).getFullYear() === year);
     console.log(vis.plotData.length)
 
     // Create hierarchical structure for data
@@ -80,7 +81,7 @@ class CirclePackingPlot {
     vis.focus = vis.hierarchicalData;
 
     vis.renderVis();
-    }
+  }
 
 
   renderVis() {
@@ -98,15 +99,15 @@ class CirclePackingPlot {
       .join('circle')
       .attr('class', 'circle')
       .attr('fill', d => vis.getColour(d))
-      .on('mouseover', function(event, d) { 
+      .on('mouseover', function (event, d) {
         // Outline
         d3.select(this).attr('stroke', '#000');
         if (d.depth === 4) { // TODO: Make this more generalizable
           d3.select('#tooltip')
-          .style('display', 'block')
-          .style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
-          .style('top', (event.pageY + vis.config.tooltipPadding) + 'px')
-          .html(`
+            .style('display', 'block')
+            .style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
+            .style('top', (event.pageY + vis.config.tooltipPadding) + 'px')
+            .html(`
             <div>${d.data['Schedule']}</div>
             <div>${d.data['Date']}</div>
             <div>${d.data['Time']}</div>
@@ -122,30 +123,53 @@ class CirclePackingPlot {
         }
       })
       .on('mousemove', function (event) {
-         d3.select('#tooltip')
+        d3.select('#tooltip')
           .style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
           .style('top', (event.pageY - vis.config.tooltipPadding) + 'px');
       })
-      .on('mouseout', function() { 
+      .on('mouseout', function () {
         // Stop outline
-        d3.select(this).attr('stroke', null); 
+        d3.select(this).attr('stroke', null);
         d3.select('#tooltip').style('display', 'none');
       })
-      // Click to zoom in and out
       .on('click', (event, d) => {
-        // Crash cause circle should not be zoomed into
+        event.stopPropagation();
+
+        // crash row - individual crash
         if (!d.children) {
-          event.stopPropagation();
+          window.syncViews.fromCircleUpdateCrashSite( // Send the info to the map, we will be filtering by crash site (TODO implement this)
+            d.parent.parent.parent.data.label,
+            d.parent.parent.data.label,
+            d.parent.data.label
+          );
           return;
         }
-        // Zoom into different circle
+
+        // For each depth, sync the map based on the depth
         if (vis.focus !== d) {
           vis.zoom(event, d);
-          event.stopPropagation();
           vis.renderVis();
-          return;
         }
-        // Zoom out to overall view (clicking on circle that is already the focus)        
+
+        // continent
+        if (d.depth === 1) {
+          window.syncViews.fromCircleUpdateContinent(d.data.label);
+        }
+
+        // country
+        else if (d.depth === 2) {
+          window.syncViews.fromCircleUpdateCountry(d.parent.data.label, d.data.label);
+        }
+
+        // crash site (after clicking crash site circle)
+        // will show the same thing as the "crash row - individual crash" section above
+        else if (d.depth === 3) {
+          window.syncViews.fromCircleUpdateCrashSite(
+            d.parent.parent.data.label,
+            d.parent.data.label,
+            d.data.label
+          );
+        }
       });
 
     // Render all text labels desired
@@ -157,8 +181,10 @@ class CirclePackingPlot {
 
     // Allow for user to click overall background of svg to zoom out to global view
     vis.svg.on("click", (event) => {
-      vis.zoom(event, vis.hierarchicalData); 
-      vis.renderVis();
+      // vis.zoom(event, vis.hierarchicalData);
+      // vis.renderVis();
+      event.stopPropagation();
+      window.syncViews.resetAll();
     });
 
     // Ensures transition is not cut off
@@ -168,7 +194,7 @@ class CirclePackingPlot {
 
     vis.renderLegend();
   }
-  
+
   // Render legend for crash causes
   renderLegend() {
     let vis = this;
@@ -213,12 +239,12 @@ class CirclePackingPlot {
   structureData(data) {
     // Group data by region, then country, then crash site
     let groupedData = d3.groups(
-      data, 
-      d => d['Region'], 
-      d => d['Country'], 
+      data,
+      d => d['Region'],
+      d => normalizeCountryName(d['Country']), // Use normalized names so there's consistency in interactions between views
       d => d['Crash site'] // TODO: Refactor this?
     );
-    
+
     // Format grouped data into correct data format for d3.pack and d3.hierarchy
     // All layers must have label and id, except for the individual crashes
     // TODO: Refactor this to look nicer? Unsure how to approach that though...
@@ -292,17 +318,55 @@ class CirclePackingPlot {
   // Zooms to location of clicked circle in the plot
   zoom(event, d) {
     let vis = this;
-    // Change the focus and set zooming mode to true
     vis.focus = d;
     vis.isZooming = true;
 
-    // Create transition
     vis.svg.transition()
-        .duration(event.altKey ? 7500 : 750) // Slow for fun!
-        .tween("zoom", d => {
-          // Create intermediate zoom location and scaling based on progress
-          let interpolator = d3.interpolateZoom(vis.view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
-          return progress => vis.zoomTo(interpolator(progress));
-        });
+      .duration(event.altKey ? 7500 : 750)
+      .tween("zoom", () => {
+        let interpolator = d3.interpolateZoom(vis.view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
+        return progress => vis.zoomTo(interpolator(progress));
+      })
+      .on("end", () => {
+        vis.isZooming = false;
+      });
+  }
+
+  // New helper functions 
+  zoomToNode(node) {
+    let vis = this;
+    if (!node) return;
+    vis.zoom({ altKey: false }, node); // fake event so we can use zoom for the animation
+
+  }
+
+  zoomToContinent(continentName) {
+    let vis = this;
+
+    const node = vis.hierarchicalData.descendants().find(
+      d => d.depth === 1 && d.data.label === continentName
+    );
+
+    vis.zoomToNode(node);
+  }
+
+  zoomToCountry(continentName, countryName) {
+    let vis = this;
+
+    const node = vis.hierarchicalData.descendants().find(d =>
+      d.depth === 2 &&
+      d.data.label === normalizeCountryName(countryName) &&
+      d.parent.data.label === continentName
+    );
+
+    vis.zoomToNode(node);
+  }
+
+  resetView() {
+    let vis = this;
+
+    vis.focus = vis.hierarchicalData;
+    vis.renderVis();
+    vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
   }
 }

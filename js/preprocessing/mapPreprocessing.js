@@ -89,3 +89,33 @@ function buildContinentFeatures(worldData) {
             geometry: topojson.merge(worldData, continentGeometries)
         }));
 }
+
+const COUNTRY_NAME_NORMALIZATION = {
+    "Russia": "Russian Federation",
+    "Russian Federation": "Russian Federation",
+
+    "South Korea": "Republic of Korea",
+    "North Korea": "Democratic People's Republic of Korea",
+
+    "Iran": "Iran (Islamic Republic of)",
+    "Vietnam": "Viet Nam",
+    "Laos": "Lao People's Democratic Republic",
+    "Syria": "Syrian Arab Republic",
+
+    "Bolivia": "Bolivia (Plurinational State of)",
+    "Venezuela": "Venezuela (Bolivarian Republic of)",
+
+    "Ivory Coast": "Côte d'Ivoire",
+    "UK": "United Kingdom of Great Britain and Northern Ireland",
+    "United Kingdom": "United Kingdom of Great Britain and Northern Ireland",
+
+    "Czechia": "Czech Republic",
+    "Moldova": "Republic of Moldova",
+    "North Macedonia": "The former Yugoslav Republic of Macedonia"
+};
+
+function normalizeCountryName(name) {
+    if (!name) return name;
+    const trimmed = name.trim();
+    return COUNTRY_NAME_NORMALIZATION[trimmed] || trimmed;
+}
