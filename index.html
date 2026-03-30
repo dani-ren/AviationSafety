@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>D3 Project Starter Template</title>
+    <meta charset="UTF-8">
+    <link rel="icon" href="data:;base64,iVBORwOKGO=" />
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Add HTML content, SVG drawing area, ... -->
+    <div>
+        <!-- UI widget -->
+        <section id="timeline-widget">
+            <h2>Total Fatalities Per Year</h2>
+        </section>
+
+        <!-- Radial Bar Chart -->
+        <section id="radial-bar-chart-section">
+            <h2>Total Fatalities; Flight Phase vs Time of Crash</h2>
+
+            <div class="radial-container">
+                <div id="radial"></div>
+                <div id="radial-legend"></div>
+            </div>
+        </section>
+    </div>
+    <div>
+        <!-- Choropleth visualization container -->
+        <section id="choropleth-map-section">
+            <h2>Global Crash Distribution</h2>
+            <div id="map"></div> <!-- SVG container where D3 map will be rendered -->
+        </section>
+
+        <!-- Circle-Packing -->
+        <section id="circle-packing-plot-section">
+            <h2>Regional Crashes and Total Fatalities</h2>
+
+            <div class="circle-packing-container">
+                <div id="circle-packing"></div>
+                <div id="circle-packing-legend-container">
+                    <ul id="circle-packing-legend"></ul>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="tooltip"></div>
+
+    <!-- D3 bundle -->
+    <script src="js/d3.v6.min.js"></script>
+
+    <!-- Map dependencies -->
+    <script src="js/topojson.v3.js"></script>
+    <script src="js/choroplethMap.js"></script>
+    <script src="js/preprocessing/mapPreprocessing.js"></script>
+
+    <script src="js/radialBarChart.js"></script>
+    <script src="js/circlePackingPlot.js"></script>
+    <script src="js/preprocessing/radialPreprocessing.js"></script>
+    <script src="js/timelineWidget.js"></script>
+  
+    <!-- Our JS code -->
+    <script src="js/main.js"></script>
+
+</body>
+
+</html>
