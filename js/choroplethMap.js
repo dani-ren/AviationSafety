@@ -13,12 +13,12 @@ class ChoroplethMap {
             parentElement: _config.parentElement,
             containerWidth: _config.containerWidth || 500,
             containerHeight: _config.containerHeight || 300,
-            margin: _config.margin || { top: 20, right: 20, bottom: 20, left: 20 },
+            margin: _config.margin || { top: 20, right: 20, bottom: 20, left: 20 }
         };
 
         this.world = _data.world;
         this.continentsGeo = _data.continents;
-        this.choroplethMap = _config.choroplethMap; // This is passed into the constructor in main.js
+        this.crashData = _data.crashData || []; // Will need to respond to circle packing crash site filtering 
         this.initVis();
     }
 
@@ -69,19 +69,9 @@ class ChoroplethMap {
         vis.path = d3.geoPath().projection(vis.projection);
         vis.continentLayer = vis.chart.append("g").attr("class", "continents");
         vis.countryLayer = vis.chart.append("g").attr("class", "countries").style("display", "none");
-
-        // Double click anywhere on map area to zoom out
-        vis.svg.on("dblclick", () => {
-
-            vis.chart.transition()
-                .duration(750)
-                .attr(
-                    "transform",
-                    `translate(${vis.config.margin.left},${vis.config.margin.top}) scale(1)`
-                );
-
-            vis.countryLayer.style("display", "none");
-            vis.continentLayer.style("display", "block");
+        vis.svg.on("dblclick", (event) => {
+            event.stopPropagation();
+            window.syncViews.resetAll(); // Exit current view, reset all to default
         });
         vis.updateVis();
     }
@@ -132,12 +122,11 @@ class ChoroplethMap {
             .attr("stroke-width", 0.8)
             .style("cursor", "pointer")
             .on("click", function (event, continent) {
+                // the bounds and stuff are all moved into the below helper function since we need the logic for 
+                // both continent click as well as syncing from the circle packing plot
+                vis.showContinent(continent);
+                window.syncViews.fromMapUpdateContinent(continent.properties.name);
 
-                vis.zoomToContinent(continent.properties.name)
-                // vis.countryLayer.selectAll(".country")
-                //     .style("display", d =>
-                //         d.properties.continent == continent.properties.name ? null : "none"
-                //     );
             }).on("mouseover", function (event, d) {
                 vis.tooltip
                     .style("opacity", 1)
@@ -170,17 +159,21 @@ class ChoroplethMap {
             })
             .attr("stroke", "#333")
             .attr("stroke-width", 0.5)
+            // When a country is selected, we highlight it and update the cicle packing
+            // (Just highlight, don't zoom in furhter from the map, but zoom in from the circle packing)
+            .on("click", function (event, d) {
+                event.stopPropagation();
+
+                vis.highlightCountry(d.properties.name);
+                window.syncViews.fromMapUpdateCountry(d.properties.continent, d.properties.name);
+            })
             .on("mouseover", function (event, d) {
                 vis.tooltip
                     .style("opacity", 1)
                     .html(`
-                <strong>${d.properties.name}</strong><br>
-                ${(d.properties.totalFatalities || 0)} Total Fatalities
-            `);
-                d3.select(this)
-                    .attr("stroke", "#000")
-                    .raise()
-                    .attr("stroke-width", 2);
+            <strong>${d.properties.name}</strong><br>
+            ${(d.properties.totalFatalities || 0)} Total Fatalities
+        `);
             })
             .on("mousemove", function (event) {
                 vis.tooltip
@@ -189,9 +182,6 @@ class ChoroplethMap {
             })
             .on("mouseout", function () {
                 vis.tooltip.style("opacity", 0);
-                d3.select(this)
-                    .attr("stroke", "#333")
-                    .attr("stroke-width", 0.5);
             });
     }
 
@@ -236,13 +226,9 @@ class ChoroplethMap {
             .call(g => g.selectAll(".tick line").remove());
     }
 
-    zoomToContinent(continentName) {
+    // Extracting the logic for bounds, transformations, filtering to selected continent
+    showContinent(continent) {
         const vis = this;
-
-        const continent = vis.continents.find(
-            d => d.properties.name === continentName
-        );
-        if (!continent) return;
 
         const bounds = vis.path.bounds(continent);
         const dx = bounds[1][0] - bounds[0][0];
@@ -261,9 +247,66 @@ class ChoroplethMap {
         vis.countryLayer.style("display", "block");
 
         vis.countryLayer.selectAll(".country")
+            .attr("stroke", "#333")
+            .attr("stroke-width", 0.5)
+            .style("display", d =>
+                d.properties.continent == continent.properties.name ? null : "none"
+            );
+    }
+
+    zoomToContinentByName(continentName) {
+        const vis = this;
+        const continent = vis.continents.find(d => d.properties.name === continentName);
+        if (!continent) return;
+        vis.showContinent(continent);
+    }
+
+    // Highlight the selected country, staying in country layer of the map
+    zoomToCountryByName(continentName, countryName) {
+        const vis = this;
+
+        vis.countryLayer.style("display", "block");
+        vis.continentLayer.style("display", "none");
+
+        vis.countryLayer.selectAll(".country")
             .style("display", d =>
                 d.properties.continent === continentName ? null : "none"
             );
+
+        vis.highlightCountry(normalizeCountryName(countryName));
+    }
+
+    // Add an outline to the country (with a normalized/standardized name across all views)
+    highlightCountry(countryName) {
+        const vis = this;
+
+        vis.countryLayer.selectAll(".country")
+            .attr("stroke", d => d.properties.name === normalizeCountryName(countryName) ? "#000" : "#333")
+            .attr("stroke-width", d => d.properties.name === normalizeCountryName(countryName) ? 1.5 : 0.5);
+    }
+
+    // Called by resetAll() to get it back to the main view 
+    resetView() {
+        const vis = this;
+
+        vis.chart.transition()
+            .duration(750)
+            .attr(
+                "transform",
+                `translate(${vis.config.margin.left},${vis.config.margin.top}) scale(1)`
+            );
+
+        vis.countryLayer.style("display", "none");
+        vis.continentLayer.style("display", "block");
+
+        vis.countryLayer.selectAll(".country")
+            .style("display", null)
+            .attr("stroke", "#333")
+            .attr("stroke-width", 0.5);
+
+        vis.continentLayer.selectAll(".continent")
+            .attr("stroke", "#333")
+            .attr("stroke-width", 0.8);
     }
 
 }

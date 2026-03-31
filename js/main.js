@@ -12,6 +12,83 @@
  * Additional visualizations will be integrated!
  */
 
+// Global state so we know what is currently selected different views (without using dispatch)
+window.dashboardState = {
+    selectedContinent: null,
+    selectedCountry: null,
+    selectedCrashSite: null
+};
+
+// Ensure our vis are accessible globally for bi-directional interaction (currently just between map and circle packing)
+window.mapVis = null;
+window.circleVis = null;
+
+// Each indicates which view amde a change, what state should change and what the other view should do in response
+// No dispatch so we manually coordinate this
+window.syncViews = {
+    // Update the (global) continent to the selected continent
+    // Tell circle packing to zoom into that continent
+    fromMapUpdateContinent(continentName) {
+        window.dashboardState.selectedContinent = continentName;
+        window.dashboardState.selectedCountry = null;
+        window.dashboardState.selectedCrashSite = null;
+
+        if (window.circleVis) {
+            window.circleVis.zoomToContinent(continentName);
+        }
+    },
+
+    fromMapUpdateCountry(continentName, countryName) {
+        window.dashboardState.selectedContinent = continentName;
+        window.dashboardState.selectedCountry = countryName;
+        window.dashboardState.selectedCrashSite = null;
+
+        if (window.circleVis) {
+            window.circleVis.zoomToCountry(continentName, countryName);
+        }
+    },
+
+    fromCircleUpdateContinent(continentName) {
+        window.dashboardState.selectedContinent = continentName;
+        window.dashboardState.selectedCountry = null;
+        window.dashboardState.selectedCrashSite = null;
+
+        if (window.mapVis) {
+            window.mapVis.zoomToContinentByName(continentName);
+        }
+    },
+
+    fromCircleUpdateCountry(continentName, countryName) {
+        window.dashboardState.selectedContinent = continentName;
+        window.dashboardState.selectedCountry = countryName;
+        window.dashboardState.selectedCrashSite = null;
+
+        if (window.mapVis) {
+            window.mapVis.zoomToCountryByName(continentName, countryName);
+        }
+    },
+
+    fromCircleUpdateCrashSite(continentName, countryName, crashSite) {
+        window.dashboardState.selectedContinent = continentName;
+        window.dashboardState.selectedCountry = countryName;
+        window.dashboardState.selectedCrashSite = crashSite;
+
+        if (window.mapVis) {
+            window.mapVis.zoomToCountryByName(continentName, countryName);
+        }
+    },
+    // Clear all continent, country and selected crash site, reset all (currently 2) views
+    resetAll() {
+        window.dashboardState.selectedContinent = null;
+        window.dashboardState.selectedCountry = null;
+        window.dashboardState.selectedCrashSite = null;
+
+        if (window.mapVis) window.mapVis.resetView();
+        if (window.circleVis) window.circleVis.resetView();
+    },
+};
+
+
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
     d3.json('data/world.topo.json'),
@@ -29,15 +106,18 @@ Promise.all([
     attachMapDataToCountries(worldData, fatalitiesByCountry, continentByCountry);
 
     const continents = buildContinentFeatures(worldData);
+    window.dashboardCrashData = crashData;
 
-    const choroplethMap = new ChoroplethMap(
+    window.mapVis = new ChoroplethMap(
         { parentElement: '#map' },
         {
             world: worldData,
             continents: {
                 type: 'FeatureCollection',
                 features: continents
-            }
+            },
+            crashData: crashData // Pass this in because will need to be able to filter by this from the circle packing plot
+
         }
     );
 
@@ -64,19 +144,12 @@ Promise.all([
 
     // Circle-packing plot
 
-    let circlePackingPlot = new CirclePackingPlot({
-        parentElement: '#circle-packing',
-        choroplethMap: choroplethMap
+    window.circleVis = new CirclePackingPlot({
+        parentElement: '#circle-packing'
     }, crashData);
-
-    // let circlePackingPlot = new CirclePackingPlot({
-    //     parentElement: '#circle-packing'
-    // }, crashData);
 }).catch(error => {
     console.error('Error loading the choropleth map!', error);
 });
 
-function zoomFilterMap(dataFocus) {
-    
-}
+
 

@@ -25,7 +25,6 @@ class CirclePackingPlot {
     this.plotData = data;
     this.fullData = data;
     this.selectedCrashCause = [];
-    this.choroplethMap = _config.choroplethMap;
     this.initVis();
   }
 
@@ -67,7 +66,8 @@ class CirclePackingPlot {
 
     // TEMP - TODO: REMOVE
     let year = new Date(`2001-03-01`).getFullYear();
-    vis.plotData = vis.plotData.filter(d => new Date(d['Date']).getFullYear() === year);
+    // To ensure that udpatevis doesn't re-filter something already filtered
+    vis.plotData = vis.fullData.filter(d => new Date(d['Date']).getFullYear() === year);
     console.log(vis.plotData.length)
 
     // Create hierarchical structure for data
@@ -132,27 +132,44 @@ class CirclePackingPlot {
         d3.select(this).attr('stroke', null);
         d3.select('#tooltip').style('display', 'none');
       })
-      // Click to zoom in and out
       .on('click', (event, d) => {
-        // Crash cause circle should not be zoomed into
+        event.stopPropagation();
+
+        // crash row - individual crash
         if (!d.children) {
-          event.stopPropagation();
+          window.syncViews.fromCircleUpdateCrashSite( // Send the info to the map, we will be filtering by crash site (TODO implement this)
+            d.parent.parent.parent.data.label,
+            d.parent.parent.data.label,
+            d.parent.data.label
+          );
           return;
         }
 
-        zoomFilterMap(d);
-        
-        // if (d.depth === 1 && vis.choroplethMap) { // D represents layering, have a generic function 
-        // vis.choroplethMap.zoomToContinent(d.data.label);
-        // }
-        // Zoom into different circle
+        // For each depth, sync the map based on the depth
         if (vis.focus !== d) {
           vis.zoom(event, d);
-          event.stopPropagation();
           vis.renderVis();
-          return;
         }
-        // Zoom out to overall view (clicking on circle that is already the focus)        
+
+        // continent
+        if (d.depth === 1) {
+          window.syncViews.fromCircleUpdateContinent(d.data.label);
+        }
+
+        // country
+        else if (d.depth === 2) {
+          window.syncViews.fromCircleUpdateCountry(d.parent.data.label, d.data.label);
+        }
+
+        // crash site (after clicking crash site circle)
+        // will show the same thing as the "crash row - individual crash" section above
+        else if (d.depth === 3) {
+          window.syncViews.fromCircleUpdateCrashSite(
+            d.parent.parent.data.label,
+            d.parent.data.label,
+            d.data.label
+          );
+        }
       });
 
     // Render all text labels desired
@@ -164,8 +181,10 @@ class CirclePackingPlot {
 
     // Allow for user to click overall background of svg to zoom out to global view
     vis.svg.on("click", (event) => {
-      vis.zoom(event, vis.hierarchicalData);
-      vis.renderVis();
+      // vis.zoom(event, vis.hierarchicalData);
+      // vis.renderVis();
+      event.stopPropagation();
+      window.syncViews.resetAll();
     });
 
     // Ensures transition is not cut off
@@ -222,7 +241,7 @@ class CirclePackingPlot {
     let groupedData = d3.groups(
       data,
       d => d['Region'],
-      d => d['Country'],
+      d => normalizeCountryName(d['Country']), // Use normalized names so there's consistency in interactions between views
       d => d['Crash site'] // TODO: Refactor this?
     );
 
@@ -299,17 +318,55 @@ class CirclePackingPlot {
   // Zooms to location of clicked circle in the plot
   zoom(event, d) {
     let vis = this;
-    // Change the focus and set zooming mode to true
     vis.focus = d;
     vis.isZooming = true;
 
-    // Create transition
     vis.svg.transition()
-      .duration(event.altKey ? 7500 : 750) // Slow for fun!
-      .tween("zoom", d => {
-        // Create intermediate zoom location and scaling based on progress
+      .duration(event.altKey ? 7500 : 750)
+      .tween("zoom", () => {
         let interpolator = d3.interpolateZoom(vis.view, [vis.focus.x, vis.focus.y, vis.focus.r * 2]);
         return progress => vis.zoomTo(interpolator(progress));
+      })
+      .on("end", () => {
+        vis.isZooming = false;
       });
+  }
+
+  // New helper functions 
+  zoomToNode(node) {
+    let vis = this;
+    if (!node) return;
+    vis.zoom({ altKey: false }, node); // fake event so we can use zoom for the animation
+
+  }
+
+  zoomToContinent(continentName) {
+    let vis = this;
+
+    const node = vis.hierarchicalData.descendants().find(
+      d => d.depth === 1 && d.data.label === continentName
+    );
+
+    vis.zoomToNode(node);
+  }
+
+  zoomToCountry(continentName, countryName) {
+    let vis = this;
+
+    const node = vis.hierarchicalData.descendants().find(d =>
+      d.depth === 2 &&
+      d.data.label === normalizeCountryName(countryName) &&
+      d.parent.data.label === continentName
+    );
+
+    vis.zoomToNode(node);
+  }
+
+  resetView() {
+    let vis = this;
+
+    vis.focus = vis.hierarchicalData;
+    vis.renderVis();
+    vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
   }
 }
