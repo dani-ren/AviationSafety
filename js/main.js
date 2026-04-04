@@ -74,6 +74,7 @@ window.syncViews = {
         window.dashboardState.selectedCrashSite = crashSite;
 
         if (window.mapVis) {
+            window.mapVis.applyCrashSiteFilter(crashSite);
             window.mapVis.zoomToCountryByName(continentName, countryName);
         }
     },
@@ -83,7 +84,11 @@ window.syncViews = {
         window.dashboardState.selectedCountry = null;
         window.dashboardState.selectedCrashSite = null;
 
-        if (window.mapVis) window.mapVis.resetView();
+        // if (window.mapVis) window.mapVis.resetView();
+        if (window.mapVis) {
+            window.mapVis.applyCrashSiteFilter(null);
+            window.mapVis.resetView();
+        }
         if (window.circleVis) window.circleVis.resetView();
     },
 };

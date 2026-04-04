@@ -1,9 +1,78 @@
 body {
     font-family: 'Noto Sans JP', sans-serif;
     font-size: 13px;
-    padding: 30px;
-    display: flex; 
-    max-width: 100%;
+    padding: 24px;
+    margin: 0;
+    display: flex;
+    gap: 24px;
+    min-height: 100vh;
+    position: relative;
+    background: linear-gradient(180deg, #dbeafe 0%, #c7defa 100%);
+}
+
+/* separate layer of clouds ! */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        /* Clouds */
+        /* the top middle one */
+        radial-gradient(circle at 40% 20%, rgba(255, 255, 255, 0.9) 0 7%, transparent 13%),
+        radial-gradient(circle at 45% 22%, rgba(255, 255, 255, 0.9) 0 6%, transparent 12%),
+        radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.9) 0 7%, transparent 13%),
+
+
+        /* the bottom middle one */
+        radial-gradient(circle at 38% 92%, rgba(255, 255, 255, 0.78) 0 7%, transparent 13%),
+        radial-gradient(circle at 42% 95%, rgba(255, 255, 255, 0.78) 0 6%, transparent 12%),
+        radial-gradient(circle at 48% 91%, rgba(255, 255, 255, 0.78) 0 7%, transparent 13%),
+
+
+        /* the bottom right one */
+        radial-gradient(circle at 86% 93%, rgba(255, 255, 255, 0.72) 0 7%, transparent 9%),
+        radial-gradient(circle at 91% 95%, rgba(255, 255, 255, 0.72) 0 6%, transparent 10%),
+        radial-gradient(circle at 96% 90%, rgba(255, 255, 255, 0.72) 0 7%, transparent 9%),
+
+
+        /* the bottom-ish left */
+        radial-gradient(circle at 2% 60%, rgba(255, 255, 255, 0.72) 0 5%, transparent 10%),
+        radial-gradient(circle at 4% 64%, rgba(255, 255, 255, 0.72) 0 4%, transparent 9%),
+        radial-gradient(circle at 1% 68%, rgba(255, 255, 255, 0.72) 0 5%, transparent 10%);
+    filter: blur(18px);
+    opacity: 0.75;
+}
+
+#intro-plane {
+    position: fixed;
+    top: 22px;
+    left: -60px;
+    font-size: 28px;
+    z-index: 999;
+    animation: flyAcross 5s ease-out forwards;
+    pointer-events: none;
+}
+
+@keyframes flyAcross {
+    0% {
+        left: -60px;
+        top: 30px;
+        opacity: 0;
+        transform: rotate(8deg) scale(0.9);
+    }
+
+    15% {
+        opacity: 1;
+    }
+
+    100% {
+        left: calc(100vw + 40px);
+        top: 70px;
+        opacity: 0;
+        transform: rotate(2deg) scale(1.05);
+    }
 }
 
 /* radial bar chart styles */
@@ -24,8 +93,8 @@ body {
 }
 
 .circle-packing-svg {
-    height: auto; 
-    display: block; 
+    height: auto;
+    display: block;
     margin: 0 -14px;
     cursor: pointer;
 }
@@ -41,16 +110,16 @@ body {
 }
 
 .circle-packing-legend-item {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
 }
 
 .circle-packing-color-box {
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border-radius: 2px;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    border-radius: 2px;
 }
 
 #tooltip {
