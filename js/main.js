@@ -12,97 +12,26 @@
  * Additional visualizations will be integrated!
  */
 
-// Global state so we know what is currently selected different views (without using dispatch)
-window.dashboardState = {
-    selectedContinent: null,
-    selectedCountry: null,
-    selectedCrashSite: null
-};
+// global variables for data and charts
+let data;
+let mapVis, circleVis, radialVis;
 
-// Ensure our vis are accessible globally for bi-directional interaction (currently just between map and circle packing)
-window.mapVis = null;
-window.circleVis = null;
-
-// Each indicates which view amde a change, what state should change and what the other view should do in response
-// No dispatch so we manually coordinate this
-window.syncViews = {
-    // Update the (global) continent to the selected continent
-    // Tell circle packing to zoom into that continent
-    fromMapUpdateContinent(continentName) {
-        window.dashboardState.selectedContinent = continentName;
-        window.dashboardState.selectedCountry = null;
-        window.dashboardState.selectedCrashSite = null;
-
-        if (window.circleVis) {
-            window.circleVis.zoomToContinent(continentName);
-        }
-    },
-
-    fromMapUpdateCountry(continentName, countryName) {
-        window.dashboardState.selectedContinent = continentName;
-        window.dashboardState.selectedCountry = countryName;
-        window.dashboardState.selectedCrashSite = null;
-
-        if (window.circleVis) {
-            window.circleVis.zoomToCountry(continentName, countryName);
-        }
-    },
-
-    fromCircleUpdateContinent(continentName) {
-        window.dashboardState.selectedContinent = continentName;
-        window.dashboardState.selectedCountry = null;
-        window.dashboardState.selectedCrashSite = null;
-
-        if (window.mapVis) {
-            window.mapVis.zoomToContinentByName(continentName);
-        }
-    },
-
-    fromCircleUpdateCountry(continentName, countryName) {
-        window.dashboardState.selectedContinent = continentName;
-        window.dashboardState.selectedCountry = countryName;
-        window.dashboardState.selectedCrashSite = null;
-
-        if (window.mapVis) {
-            window.mapVis.zoomToCountryByName(continentName, countryName);
-        }
-    },
-
-    fromCircleUpdateCrashSite(continentName, countryName, crashSite) {
-        window.dashboardState.selectedContinent = continentName;
-        window.dashboardState.selectedCountry = countryName;
-        window.dashboardState.selectedCrashSite = crashSite;
-
-        if (window.mapVis) {
-            window.mapVis.applyCrashSiteFilter(crashSite);
-            window.mapVis.zoomToCountryByName(continentName, countryName);
-        }
-    },
-    // Clear all continent, country and selected crash site, reset all (currently 2) views
-    resetAll() {
-        window.dashboardState.selectedContinent = null;
-        window.dashboardState.selectedCountry = null;
-        window.dashboardState.selectedCrashSite = null;
-
-        // if (window.mapVis) window.mapVis.resetView();
-        if (window.mapVis) {
-            window.mapVis.applyCrashSiteFilter(null);
-            window.mapVis.resetView();
-        }
-        if (window.circleVis) window.circleVis.resetView();
-    },
-};
-
+// global state so we know what is currently selected across different views
+let selectedContinent = null;
+let selectedCountry = null;
+let selectedCrashSite = null;
+let selectedTimeBin = null;
 
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
     d3.json('data/world.topo.json'),
     d3.json('data/countries.geojson')
 ]).then(([crashData, worldData, countryFeatures]) => {
+    data = crashData;
 
-    // Sum fatalities by country
+    // sum fatalities by country
     const fatalitiesByCountry = d3.rollup(
-        crashData,
+        data,
         rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
         d => (d.Country || '').trim()
     );
@@ -111,9 +40,8 @@ Promise.all([
     attachMapDataToCountries(worldData, fatalitiesByCountry, continentByCountry);
 
     const continents = buildContinentFeatures(worldData);
-    window.dashboardCrashData = crashData;
 
-    window.mapVis = new ChoroplethMap(
+    mapVis = new ChoroplethMap(
         { parentElement: '#map' },
         {
             world: worldData,
@@ -121,40 +49,178 @@ Promise.all([
                 type: 'FeatureCollection',
                 features: continents
             },
-            crashData: crashData // Pass this in because will need to be able to filter by this from the circle packing plot
-
+            crashData: data // pass this in to filter by this from the circle packing plot
         }
     );
 
-    // Radial bar chart
-    const formattedRadialData = prepareRadialData(crashData);
+    // radial bar chart
+    const formattedRadialData = prepareRadialData(data);
 
-    new RadialBarChart({
+    radialVis = new RadialBarChart({
         parentElement: '#radial',
         legendElement: '#radial-legend'
     }, formattedRadialData);
 
-    // Parse dates to put them in date objects for easy access in timeline widget
-
+    // parse dates to put them in date objects for easy access in timeline widget
     const parseDate = d3.timeParse('%Y-%m-%d');
 
-    crashData.forEach(d => {
+    data.forEach(d => {
         d.Date = parseDate(d.Date)
         d.fatalities = +d['Total fatalities'] || 0;
     });
 
     new TimelineWidget({
         parentElement: '#timeline-widget',
-    }, crashData);
+    }, data);
 
-    // Circle-packing plot
-
-    window.circleVis = new CirclePackingPlot({
+    // circle-packing plot
+    circleVis = new CirclePackingPlot({
         parentElement: '#circle-packing'
-    }, crashData);
+    }, data);
+
 }).catch(error => {
     console.error('Error loading the choropleth map!', error);
 });
 
 
+// -----------------------------------------------------------------------------
+// FILTERING AND SELECTION LOGIC
+// -----------------------------------------------------------------------------
 
+// filter data by time bin and update views
+function updateTimeFilter(timeBin) {
+    selectedTimeBin = timeBin;
+
+    // reset spatial selection states so the dashboard knows we are no longer zoomed in
+    selectedContinent = null;
+    selectedCountry = null;
+    selectedCrashSite = null;
+
+    let filteredData = data;
+
+    // apply time bin filter using our shared helper function
+    if (timeBin) {
+        filteredData = data.filter(d => getTimeBin(d.Time) === timeBin);
+    }
+
+    // push the new data to other charts, and always reset the spatial zooms
+    // to show the new global context, whether filtering or un-filtering
+    if (mapVis) {
+        mapVis.updateData(filteredData);
+        mapVis.applyCrashSiteFilter(null);
+        mapVis.resetView();
+    }
+    if (circleVis) {
+        circleVis.updateData(filteredData);
+        circleVis.resetView();
+    }
+}
+
+// coordinate zooming across the map and circle packing
+function updateSpatialSelection(continent, country, site) {
+    selectedContinent = continent;
+    selectedCountry = country;
+    selectedCrashSite = site;
+
+    if (!mapVis || !circleVis) return;
+
+    if (!continent) {
+        // reset to global view
+        mapVis.applyCrashSiteFilter(null);
+        mapVis.resetView();
+        circleVis.resetView();
+    } else if (!country) {
+        // zoom to continent
+        mapVis.applyCrashSiteFilter(null);
+        mapVis.zoomToContinentByName(continent);
+        circleVis.zoomToContinent(continent);
+    } else if (!site) {
+        // zoom to country
+        mapVis.applyCrashSiteFilter(null);
+        mapVis.zoomToCountryByName(continent, country);
+        circleVis.zoomToCountry(continent, country);
+    } else {
+        // zoom to specific crash site (keeps map zoomed to country, but applies site filter)
+        mapVis.applyCrashSiteFilter(site);
+        mapVis.zoomToCountryByName(continent, country);
+    }
+}
+
+// clear all continent, country, and selected crash site, reset spatial views (choropleth + circle packing)
+function resetAllViews() {
+    selectedContinent = null;
+    selectedCountry = null;
+    selectedCrashSite = null;
+
+    // do not reset selectedTimeBin here so the time filter remains active
+    if (mapVis) {
+        mapVis.applyCrashSiteFilter(null);
+        mapVis.resetView();
+    }
+    if (circleVis) {
+        circleVis.resetView();
+    }
+}
+
+
+// -----------------------------------------------------------------------------
+// TOOLTIP HELPERS
+// -----------------------------------------------------------------------------
+
+function hideTooltip() {
+    d3.select('#tooltip').style('display', 'none');
+}
+
+function showMapTooltip(event, d) {
+    d3.select('#tooltip')
+        .style('display', 'block')
+        .style('left', (event.pageX + 15) + 'px')
+        .style('top', (event.pageY - 30) + 'px')
+        .html(`
+            <strong>${d.properties.name}</strong><br>
+            ${(d.properties.totalFatalities || 0).toLocaleString()} Total Fatalities
+        `);
+}
+
+function showCircleTooltip(event, d, padding) {
+    d3.select('#tooltip')
+        .style('display', 'block')
+        .style('left', (event.pageX + padding) + 'px')
+        .style('top', (event.pageY + padding) + 'px')
+        .html(`
+            <div>${d.data['Schedule']}</div>
+            <div>${d.data['Date']}</div>
+            <div>${d.data['Time']}</div>
+            <hr>
+            <div><strong>Crash location: </strong></div>
+            <div>${d.data['Crash location']}</div>
+            <div>[${d.data['Crash site']}]</div>
+            <div>${d.data['Country']}, ${d.data['Region']}</div>
+            <br>
+            <div><strong>Total fatalities: </strong>${d.data['Total fatalities']}</div>
+            <div><strong>Crash cause: </strong>${d.data['Crash cause']}</div>
+        `);
+}
+
+function showRadialTooltip(event, d, keys, colourScale, padding) {
+    const timeStr = d.timeBin;
+    let tooltipHtml = `<div style="margin-bottom: 5px;"><strong>Time:</strong> ${timeStr}</div>`;
+
+    let totalFatalities = 0;
+    keys.forEach(k => {
+        const value = d[k] || 0;
+        if (value > 0) {
+            const color = colourScale(k);
+            tooltipHtml += `<div><span style="color:${color}; font-size: 14px;">&#9608;</span> <strong>${k}:</strong> ${value}</div>`;
+            totalFatalities += value;
+        }
+    });
+    tooltipHtml +=
+        `<hr style="margin: 6px 0; border: 0; border-top: 1px solid #ccc;"><div><strong>Total Fatalities:</strong> ${totalFatalities}</div>`;
+
+    d3.select('#tooltip')
+        .style('display', 'block')
+        .html(tooltipHtml)
+        .style('left', (event.pageX + padding) + 'px')
+        .style('top', (event.pageY - padding) + 'px');
+}
