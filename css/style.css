@@ -1,9 +1,47 @@
 body {
     font-family: 'Noto Sans JP', sans-serif;
     font-size: 13px;
-    padding: 30px;
-    display: flex; 
+    padding: 24px;
+    margin: 0;
+    display: flex;
+    gap: 24px;
     max-width: 100%;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at top left, #eef6ff 0%, transparent 35%),
+        radial-gradient(circle at bottom right, #f6fbff 0%, transparent 30%),
+        linear-gradient(180deg, #f8fbff 0%, #eef3f8 100%);
+    color: #1f2a37;
+}
+
+#intro-plane {
+    position: fixed;
+    top: 22px;
+    left: -60px;
+    font-size: 28px;
+    z-index: 999;
+    animation: flyAcross 5s ease-out forwards;
+    pointer-events: none;
+}
+
+@keyframes flyAcross {
+    0% {
+        left: -60px;
+        top: 30px;
+        opacity: 0;
+        transform: rotate(8deg) scale(0.9);
+    }
+
+    15% {
+        opacity: 1;
+    }
+
+    100% {
+        left: calc(100vw + 40px);
+        top: 70px;
+        opacity: 0;
+        transform: rotate(2deg) scale(1.05);
+    }
 }
 
 /* radial bar chart styles */
@@ -24,8 +62,8 @@ body {
 }
 
 .circle-packing-svg {
-    height: auto; 
-    display: block; 
+    height: auto;
+    display: block;
     margin: 0 -14px;
     cursor: pointer;
 }
@@ -41,16 +79,16 @@ body {
 }
 
 .circle-packing-legend-item {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
 }
 
 .circle-packing-color-box {
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border-radius: 2px;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    border-radius: 2px;
 }
 
 #tooltip {

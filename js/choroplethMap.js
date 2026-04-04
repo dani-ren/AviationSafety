@@ -309,4 +309,62 @@ class ChoroplethMap {
             .attr("stroke-width", 0.8);
     }
 
+    // Apply crash site filter from the circle packing
+    applyCrashSiteFilter(crashSite) {
+        const vis = this;
+
+        let filteredData;
+
+        if (crashSite) {
+            filteredData = vis.crashData.filter(d => d['Crash site'] === crashSite);
+        } else {
+            filteredData = vis.crashData;
+        }
+
+        const fatalitiesByCountry = d3.rollup(
+            filteredData,
+            rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
+            d => normalizeCountryName((d['Country'] || '').trim())
+        );
+
+        // Recompute the totals
+        vis.countries.features.forEach(country => {
+            const countryName = normalizeCountryName(country.properties.name || '');
+            country.properties.totalFatalities = fatalitiesByCountry.get(countryName) || 0;
+        });
+
+        vis.continents.forEach(continent => {
+            const continentName = continent.properties.name;
+            continent.properties.totalFatalities = d3.sum(
+                vis.countries.features.filter(c => c.properties.continent === continentName),
+                d => d.properties.totalFatalities || 0
+            );
+        });
+
+        vis.maxContinentFatalities = d3.max(
+            vis.continents,
+            d => d.properties.totalFatalities || 0
+        ) || 0;
+
+        vis.colorScale = d3.scaleLinear()
+            .domain([0, vis.maxContinentFatalities || 1]) // domain will always be at least [0, 1] to avoid issues with 0 max
+            .range(["#f6d5d5", "#b30000"]);
+
+        vis.legend.selectAll("*").remove();
+        vis.drawLegend();
+
+        // Recolour the map using the new values for crash site filtered data
+        vis.continentLayer.selectAll(".continent")
+            .attr("fill", d => {
+                const value = d.properties.totalFatalities || 0;
+                return value > 0 ? vis.colorScale(value) : "#ccc";
+            });
+
+        vis.countryLayer.selectAll(".country")
+            .attr("fill", d => {
+                const value = d.properties.totalFatalities || 0;
+                return value > 0 ? vis.colorScale(value) : "#eee";
+            });
+    }
+
 }
