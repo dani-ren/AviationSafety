@@ -82,11 +82,6 @@ Promise.all([
     console.error('Error loading the choropleth map!', error);
 });
 
-
-// -----------------------------------------------------------------------------
-// FILTERING AND SELECTION LOGIC
-// -----------------------------------------------------------------------------
-
 // filter data by time bin and update views
 function updateTimeFilter(timeBin) {
     selectedTimeBin = timeBin;
@@ -161,11 +156,6 @@ function resetAllViews() {
         circleVis.resetView();
     }
 }
-
-
-// -----------------------------------------------------------------------------
-// TOOLTIP HELPERS
-// -----------------------------------------------------------------------------
 
 function hideTooltip() {
     d3.select('#tooltip').style('display', 'none');

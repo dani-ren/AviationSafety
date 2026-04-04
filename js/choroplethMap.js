@@ -11,9 +11,9 @@ class ChoroplethMap {
     constructor(_config, _data) {
         this.config = {
             parentElement: _config.parentElement,
-            containerWidth: _config.containerWidth || 500,
+            containerWidth: _config.containerWidth || 400,
             containerHeight: _config.containerHeight || 300,
-            margin: _config.margin || { top: 20, right: 120, bottom: 20, left: 20 }
+            margin: _config.margin || { top: 20, right: 20, bottom: 20, left: 20 }
         };
 
         this.world = _data.world;
@@ -38,9 +38,33 @@ class ChoroplethMap {
             .attr("width", vis.config.containerWidth)
             .attr("height", vis.config.containerHeight);
 
-        vis.legend = vis.svg.append("g")
+        const legendContainer = d3.select(vis.config.parentElement)
+            .append("div")
+            .attr("class", "legend-column")
+            .style("display", "flex")
+            .style("flex-direction", "column")
+            .style("align-items", "center");
+
+        vis.legendSvg = legendContainer.append("svg")
+            .attr("width", 120)
+            .attr("height", 200);
+
+        vis.legend = vis.legendSvg.append("g")
             .attr("class", "legend")
-            .attr("transform", `translate(${vis.config.containerWidth - 80}, 50)`);
+            .attr("transform", `translate(40, 40)`);
+
+        legendContainer.append("button")
+            .attr("class", "recenter-btn")
+            .text("Recenter Map")
+            .on("click", () => {
+                const transform = d3.zoomIdentity
+                    .scale(1)
+                    .translate(vis.config.margin.left, vis.config.margin.top)
+
+                vis.svg.transition()
+                    .duration(750)
+                    .call(vis.zoom.transform, transform);
+            });
 
         // Append group element for the actual map chart, then position
         vis.chart = vis.svg
@@ -321,7 +345,6 @@ class ChoroplethMap {
     // Apply crash site filter from the circle packing
     applyCrashSiteFilter(crashSite) {
         const vis = this;
-
         let filteredData;
 
         if (crashSite) {
@@ -333,13 +356,13 @@ class ChoroplethMap {
         const fatalitiesByCountry = d3.rollup(
             filteredData,
             rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
-            d => normalizeCountryName((d['Country'] || '').trim())
+            d => (d.Country || '').trim()
         );
 
         // Recompute the totals
         vis.countries.features.forEach(country => {
-            const countryName = normalizeCountryName(country.properties.name || '');
-            country.properties.totalFatalities = fatalitiesByCountry.get(countryName) || 0;
+            const name = country.properties.name;
+            country.properties.totalFatalities = fatalitiesByCountry.get(name) || 0;
         });
 
         vis.continents.forEach(continent => {
@@ -350,10 +373,7 @@ class ChoroplethMap {
             );
         });
 
-        vis.maxContinentFatalities = d3.max(
-            vis.continents,
-            d => d.properties.totalFatalities || 0
-        ) || 0;
+        vis.maxContinentFatalities = d3.max(vis.continents, d => d.properties.totalFatalities || 0) || 0;
 
         vis.colorScale = d3.scaleLinear()
             .domain([0, vis.maxContinentFatalities || 1]) // domain will always be at least [0, 1] to avoid issues with 0 max
@@ -375,5 +395,4 @@ class ChoroplethMap {
                 return value > 0 ? vis.colorScale(value) : "#eee";
             });
     }
-
 }
