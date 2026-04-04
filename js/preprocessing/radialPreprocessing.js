@@ -1,20 +1,30 @@
+// Helper function to extract and format 2hr bins
+function getTimeBin(timeStr) {
+    // extracts the hour from a raw time string and groups it into a 2-hour bin.
+    if (!timeStr || timeStr.trim() === '' || timeStr.toLowerCase() === 'unknown') {
+        return null;
+    }
+
+    let hourMatch = timeStr.match(/(\d+)H/);
+    let hour = hourMatch ? parseInt(hourMatch[1]) : 0;
+    // round down to the nearest even number for the 2-hour bin
+    let binStart = Math.floor(hour / 2) * 2;
+    let binEnd = binStart + 2;
+
+    return `${binStart.toString().padStart(2, '0')}:00-${binEnd.toString().padStart(2, '0')}:00`;
+}
+
 function prepareRadialData(crashData) {
     let cleanedRadialData = [];
     let uniquePhases = new Set();
 
-    // filter missing times and create 2hr bins
+    // filter missing times and assign to bins
     crashData.forEach(d => {
-        if (!d.Time || d.Time.trim() === '' || d.Time.toLowerCase() === 'unknown') {
+        let binString = getTimeBin(d.Time);
+
+        if (!binString) {
             return
         }
-
-        let hourMatch = d.Time.match(/(\d+)H/);
-        // if there is a number before H, use it, otherwise default to 0
-        let hour = hourMatch ? parseInt(hourMatch[1]) : 0;
-
-        let binStart = Math.floor(hour / 2) * 2;
-        let binEnd = binStart + 2;
-        let binString = `${binStart.toString().padStart(2, '0')}:00-${binEnd.toString().padStart(2, '0')}:00`;
 
         let phase = d['Flight phase'];
 
