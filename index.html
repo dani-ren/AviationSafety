@@ -2,57 +2,63 @@
 <html>
 
 <head>
-    <title>D3 Project Starter Template</title>
+    <title>Aviation Safety Explorer</title>
     <meta charset="UTF-8">
     <link rel="icon" href="data:;base64,iVBORwOKGO=" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="css/style.css">
 </head>
 
-<body>
+<body class="dark-mode">
     <div id="intro-plane">✈</div>
-    <!-- Add HTML content, SVG drawing area, ... -->
-    <div>
-        <!-- UI widget -->
-        <section id="timeline-widget">
-            <h2>Total Fatalities Per Year</h2>
-        </section>
 
-        <!-- Radial Bar Chart -->
-        <section id="radial-bar-chart-section">
-            <h2>Total Fatalities; Flight Phase vs Time of Crash</h2>
+    <header class="dashboard-header">
+        <button id="theme-toggle" class="theme-toggle">light mode</button>
+        <h1>Aviation Safety Explorer</h1>
+        <p>Global Historical Crash Analysis & Fatality Trends</p>
+    </header>
 
-            <div class="radial-container">
-                <div id="radial"></div>
-                <div id="radial-legend"></div>
-            </div>
-        </section>
-    </div>
-    <div>
-        <!-- Choropleth visualization container -->
-        <section id="choropleth-map-section">
-            <h2>Global Crash Distribution</h2>
-            <div id="map"></div> <!-- SVG container where D3 map will be rendered -->
-        </section>
+    <main class="dashboard-content">
+        <div>
+            <section id="timeline-widget">
+                <h2>Total Fatalities Per Year</h2>
+            </section>
 
-        <!-- Circle-Packing -->
-        <section id="circle-packing-plot-section">
-            <h2>Regional Crashes and Total Fatalities</h2>
-
-            <div class="circle-packing-container">
-                <div id="circle-packing"></div>
-                <div id="circle-packing-legend-container">
-                    <ul id="circle-packing-legend"></ul>
+            <section id="radial-bar-chart-section">
+                <h2>Total Fatalities; Flight Phase vs Time of Crash</h2>
+                <div class="radial-container">
+                    <div id="radial"></div>
+                    <div id="radial-legend"></div>
                 </div>
-            </div>
-        </section>
-    </div>
+            </section>
+        </div>
+
+        <div>
+            <section id="choropleth-map-section">
+                <h2>Global Crash Distribution</h2>
+                <div id="map"></div>
+            </section>
+
+            <section id="circle-packing-plot-section">
+                <h2>Regional Crashes and Total Fatalities</h2>
+                <div class="circle-packing-container">
+                    <div id="circle-packing"></div>
+                    <div id="circle-packing-legend-container">
+                        <ul id="circle-packing-legend"></ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
 
     <div id="tooltip"></div>
 
-    <!-- D3 bundle -->
     <script src="js/d3.v6.min.js"></script>
 
-    <!-- Map dependencies -->
     <script src="js/topojson.v3.js"></script>
     <script src="js/choroplethMap.js"></script>
     <script src="js/preprocessing/mapPreprocessing.js"></script>
@@ -62,9 +68,18 @@
     <script src="js/preprocessing/radialPreprocessing.js"></script>
     <script src="js/timelineWidget.js"></script>
 
-    <!-- Our JS code -->
     <script src="js/main.js"></script>
 
+    <script>
+        document.getElementById('theme-toggle').addEventListener('click', function() {
+            document.body.classList.toggle('dark-mode');
+            if (document.body.classList.contains('dark-mode')) {
+                this.textContent = 'light mode';
+            } else {
+                this.textContent = 'dark mode';
+            }
+        });
+    </script>
 </body>
 
 </html>
