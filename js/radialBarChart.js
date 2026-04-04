@@ -67,20 +67,11 @@ class RadialBarChart {
         vis.yScale.domain([0, d3.max(vis.series, d => d3.max(d, d => d[1]))]);
         vis.colourScale.domain(vis.keys);
 
-        vis.arc = d3.arc()
-            .innerRadius(d => vis.yScale(d[0]))
-            .outerRadius(d => vis.yScale(d[1]))
-            .startAngle(d => vis.xScale(d.data[vis.groupKey]))
-            .endAngle(d => vis.xScale(d.data[vis.groupKey]) + vis.xScale.bandwidth())
-            .padAngle(1.5 / vis.config.innerRadius)
-            .padRadius(vis.config.innerRadius);
-
         vis.renderVis();
     }
 
     renderVis() {
         let vis = this;
-        const tooltip = d3.select('#tooltip');
 
         // draw arcs
         let arcGroups = vis.arcGroup.selectAll('.series')
@@ -90,6 +81,8 @@ class RadialBarChart {
             .attr('fill', d => vis.colourScale(d.key));
 
         const barThickness = 42;
+
+        // draw the stacked segments (no hover events here so they don't block the overlay)
         arcGroups.selectAll('rect')
             .data(d => d)
             .join('rect')
@@ -98,32 +91,65 @@ class RadialBarChart {
             .attr('y', -barThickness / 2)
             .attr('width', d => vis.yScale(d[1]) - vis.yScale(d[0]))
             .attr('height', barThickness)
+            .attr('fill-opacity', d => {
+                const timeStr = d.data[vis.groupKey];
+                return (!selectedTimeBin || selectedTimeBin === timeStr) ? 1 : 0.4;
+            })
             .attr('transform', d => {
                 const angleRad = vis.xScale(d.data[vis.groupKey]) + (vis.xScale.bandwidth() / 2);
                 const angleDeg = (angleRad * 180 / Math.PI) - 90;
                 return `rotate(${angleDeg})`;
+            });
+
+        // add some invisible overlay rectangles to handle hovering/clicking the whole bar
+        let overlayGroup = vis.chart.selectAll('.overlays')
+            .data([null])
+            .join('g')
+            .attr('class', 'overlays');
+
+        overlayGroup.selectAll('.overlay-bar')
+            .data(vis.data)
+            .join('rect')
+            .attr('class', 'overlay-bar')
+            .attr('x', vis.yScale(0))
+            .attr('y', -barThickness / 2)
+            .attr('width', d => {
+                // sum up all flight phases to make the overlay span the entire length of the stacked bar
+                let totalSum = vis.keys.reduce((sum, k) => sum + (d[k] || 0), 0);
+                return vis.yScale(totalSum) - vis.yScale(0);
+            })
+            .attr('height', barThickness)
+            .attr('fill', 'transparent')
+            .attr('stroke', d => selectedTimeBin === d[vis.groupKey] ? '#333' : 'none')
+            .attr('stroke-width', 2)
+            .attr('cursor', 'pointer')
+            .attr('transform', d => {
+                // rotate the overlay to match the visible stacked segments underneath
+                const angleRad = vis.xScale(d[vis.groupKey]) + (vis.xScale.bandwidth() / 2);
+                const angleDeg = (angleRad * 180 / Math.PI) - 90;
+                return `rotate(${angleDeg})`;
             })
             .on('mouseover', function (event, d) {
-                d3.select(this).attr('stroke', '#333').attr('stroke-width', 2);
-
-                const parentKey = d3.select(this.parentNode).datum().key;
-                const value = d[1] - d[0];
-                const timeStr = d.data[vis.groupKey];
-
-                tooltip.style('display', 'block');
-                tooltip.html(`<strong>Time:</strong> ${timeStr}<br>
-                              <strong>Phase:</strong> ${parentKey}<br>
-                              <strong>Fatalities:</strong> ${value}`)
-                    .style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
-                    .style('top', (event.pageY - vis.config.tooltipPadding) + 'px');
+                d3.select(this).attr('stroke', '#333');
+                showRadialTooltip(event, d, vis.keys, vis.colourScale, vis.config.tooltipPadding);
             })
-            .on('mousemove', function (event) {
-                tooltip.style('left', (event.pageX + vis.config.tooltipPadding) + 'px')
-                    .style('top', (event.pageY - vis.config.tooltipPadding) + 'px');
+            .on('mousemove', function (event, d) {
+                showRadialTooltip(event, d, vis.keys, vis.colourScale, vis.config.tooltipPadding);
             })
-            .on('mouseout', function () {
-                d3.select(this).attr('stroke', 'none');
-                tooltip.style('display', 'none');
+            .on('mouseout', function (event, d) {
+                if (selectedTimeBin !== d[vis.groupKey]) {
+                    d3.select(this).attr('stroke', 'none');
+                }
+                hideTooltip();
+            })
+            .on('click', (event, d) => {
+                const timeStr = d[vis.groupKey];
+                if (selectedTimeBin === timeStr) {
+                    updateTimeFilter(null);
+                } else {
+                    updateTimeFilter(timeStr);
+                }
+                vis.renderVis();
             });
 
         // draw x axis
@@ -188,6 +214,8 @@ class RadialBarChart {
             .clone(true)
             .attr('fill', '#666')
             .attr('stroke', 'none');
+
+        vis.yAxisG.raise(); // push the y-axis labels to the top of the SVG drawing order
 
         // draw legend
         vis.legendSvg.selectAll('*').remove();
