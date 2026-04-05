@@ -57,6 +57,62 @@ class TimelineWidget {
         vis.yAxisG = vis.chart.append('g')
             .attr('class', 'axis y-axis')
 
+        vis.slider = vis.chart.append('g')
+            .attr('class', 'slider')
+            .attr('transform', `translate(0, ${vis.height + 30})`)
+
+        vis.slider.append('line')
+            .attr('x1', 0)
+            .attr('x2', vis.width)
+            .attr('stroke', '#999')
+            .attr('stroke-width', 6)
+            .attr('stroke-linecap', 'round');
+
+        vis.handle = vis.slider.append('circle')
+            .attr('r', 8)
+            .attr('cx', 0)
+            .attr('cy', 0)
+            .attr('fill', 'black')
+            .style('cursor', 'ew-resize');
+
+        vis.filterLine = vis.chart.append("line")
+            .attr("y1", -15)
+            .attr("y2", vis.height)
+            .attr("stroke", "black")
+            .attr("stroke-width", 2);
+
+        vis.topText = vis.chart.append('text')
+            .attr('class', 'timeline-label')
+            .attr('y', -20)
+            .attr('text-anchor', 'middle')
+            .text('');
+
+
+        vis.handle.call(
+            d3.drag()
+                .on("drag", (event) => {
+                let xPos = Math.max(0, Math.min(vis.width, event.x));
+                let date = vis.xScale.invert(xPos);
+                let snappedYear = new Date(Math.round(date.getFullYear()), 0, 1);
+                let snappedX = vis.xScale(snappedYear);
+                vis.handle.attr("cx", snappedX);
+
+            vis.filterLine
+                .attr("x1", snappedX)
+                .attr("x2", snappedX);
+
+            vis.selectedDate = snappedYear;
+
+            vis.filterLine
+                .attr("x1", snappedX)
+                .attr("x2", snappedX);
+
+            vis.topText
+                .attr("x", snappedX)
+                .text(snappedYear.getFullYear());     
+            })
+        );
+
         vis.updateVis();
     }
 
@@ -81,13 +137,11 @@ class TimelineWidget {
             .x(d => vis.xScale(d.year))
             .y1(d => vis.yScale(d.fatalities))
             .y0(vis.height)
-            .curve(d3.curveMonotoneX)
 
         // Line generator
         vis.line = d3.line()
             .x(d => vis.xScale(d.year))
             .y(d => vis.yScale(d.fatalities))
-            .curve(d3.curveMonotoneX)
 
         vis.renderVis();
     }
