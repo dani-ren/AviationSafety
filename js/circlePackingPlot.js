@@ -276,6 +276,7 @@ class CirclePackingPlot {
     let vis = this;
     if (!node) return;
     vis.zoom({ altKey: false }, node);
+    vis.renderVis();
   }
 
   zoomToContinent(continentName) {
