@@ -156,6 +156,7 @@ class RadialBarChart {
                 } else {
                     updateTimeFilter(timeStr);
                 }
+                event.stopPropagation();
                 vis.renderVis();
             });
 
