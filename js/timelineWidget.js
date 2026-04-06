@@ -110,6 +110,8 @@ class TimelineWidget {
             vis.topText
                 .attr("x", snappedX)
                 .text(snappedYear.getFullYear());     
+
+            filterByYear(snappedYear);
             })
         );
 

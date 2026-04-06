@@ -21,6 +21,7 @@ let selectedContinent = null;
 let selectedCountry = null;
 let selectedCrashSite = null;
 let selectedTimeBin = null;
+let selectedYear = null;
 
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
@@ -69,7 +70,7 @@ Promise.all([
         d.fatalities = +d['Total fatalities'] || 0;
     });
 
-    new TimelineWidget({
+   timeline = new TimelineWidget({
         parentElement: '#timeline-widget',
     }, data);
 
@@ -213,4 +214,21 @@ function showRadialTooltip(event, d, keys, colourScale, padding) {
         .html(tooltipHtml)
         .style('left', (event.pageX + padding) + 'px')
         .style('top', (event.pageY - padding) + 'px');
+}
+
+// coordinate the global filtering of times
+function filterByYear(year) {
+    selectedYear = year;
+    const yearValue = year.getFullYear();
+
+    let filtered = data.filter(d => d.Date.getFullYear() === yearValue);
+
+    circleVis.data = filtered;
+    radialVis.data = filtered;
+    mapVis.crashData = filtered;
+
+    circleVis.updateVis();
+    radialVis.updateVis();
+    mapVis.updateVis();
+
 }
