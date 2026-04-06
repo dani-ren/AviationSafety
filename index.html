@@ -8,7 +8,9 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap"
+        rel="stylesheet">
 
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -50,7 +52,8 @@
                             <ul class="tooltip-list">
                                 <li><strong>Hover</strong> for specific fatality counts</li>
                                 <li><strong>Select</strong> a bar to filter by time bin</li>
-                                <li><strong>Toggle</strong> bar again or <strong>click</strong> background to clear filter</li>
+                                <li><strong>Toggle</strong> bar again or <strong>click</strong> background to clear
+                                    filter</li>
                             </ul>
                         </div>
                     </div>
@@ -122,13 +125,32 @@
     <script src="js/main.js"></script>
 
     <script>
-        document.getElementById('theme-toggle').addEventListener('click', function() {
+        document.getElementById('theme-toggle').addEventListener('click', function () {
             document.body.classList.toggle('dark-mode');
             if (document.body.classList.contains('dark-mode')) {
                 this.textContent = 'light mode';
             } else {
                 this.textContent = 'dark mode';
             }
+        });
+
+        // Keep the info icons hgihlighted to indicate selected state until user clicks outside or toggles another icon
+        document.querySelectorAll('.info-icon').forEach(icon => {
+            icon.addEventListener('click', (e) => {
+                e.stopPropagation();
+
+                document.querySelectorAll('.info-icon').forEach(i => {
+                    if (i !== icon) i.classList.remove('active');
+                });
+
+                icon.classList.toggle('active');
+            });
+        });
+
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.info-icon').forEach(i => {
+                i.classList.remove('active');
+            });
         });
     </script>
 </body>

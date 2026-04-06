@@ -33,8 +33,13 @@ body {
         }
 
         .dashboard-header {
-            h1 { color: #f8fafc; }
-            p { color: #94a3b8; }
+            h1 {
+                color: #f8fafc;
+            }
+
+            p {
+                color: #94a3b8;
+            }
         }
 
         .circle-packing-legend-item {
@@ -52,9 +57,17 @@ body {
         }
 
         #radial {
-            .y-tick text[stroke="#fff"] { stroke: #0f172a !important; }
-            .y-tick text[fill="#666"] { fill: #cbd5e1 !important; }
-            svg text:not([stroke="#fff"]) { fill: #cbd5e1 !important; }
+            .y-tick text[stroke="#fff"] {
+                stroke: #0f172a !important;
+            }
+
+            .y-tick text[fill="#666"] {
+                fill: #cbd5e1 !important;
+            }
+
+            svg text:not([stroke="#fff"]) {
+                fill: #cbd5e1 !important;
+            }
         }
 
         #radial-legend svg text {
@@ -62,8 +75,13 @@ body {
         }
 
         .legend {
-            text { fill: #f8fafc !important; }
-            .tick text { fill: #cbd5e1 !important; }
+            text {
+                fill: #f8fafc !important;
+            }
+
+            .tick text {
+                fill: #cbd5e1 !important;
+            }
         }
 
         .recenter-btn {
@@ -81,8 +99,13 @@ body {
             color: #cbd5e1;
             border: 1px solid rgba(255, 255, 255, 0.15);
 
-            strong { color: #ffffff; }
-            hr { border-top: 1px solid rgba(255, 255, 255, 0.1) !important; }
+            strong {
+                color: #ffffff;
+            }
+
+            hr {
+                border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+            }
         }
 
         .timeline-filter {
@@ -147,8 +170,13 @@ body::before {
 }
 
 @keyframes driftingClouds {
-    0% { transform: translateX(0) translateY(0); }
-    100% { transform: translateX(3%) translateY(2%); }
+    0% {
+        transform: translateX(0) translateY(0);
+    }
+
+    100% {
+        transform: translateX(3%) translateY(2%);
+    }
 }
 
 .dashboard-header {
@@ -178,7 +206,7 @@ body::before {
     position: relative;
     z-index: 1;
 
-    & > div {
+    &>div {
         display: flex;
         flex-direction: column;
         gap: 30px;
@@ -242,6 +270,26 @@ section {
     color: #1e293b;
     transform: scale(1.1);
     outline: none;
+}
+
+.info-icon.active {
+    background: rgba(71, 85, 105, 0.2);
+    border-color: #475569;
+    color: #1e293b;
+    transform: scale(1.1);
+}
+
+/* dark mode version */
+body.dark-mode .info-icon.active {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: #f8fafc;
+    color: #f8fafc;
+}
+
+/* keep tooltip visible when active */
+.info-icon.active .info-tooltip {
+    visibility: visible;
+    opacity: 1;
 }
 
 /* dark mode icon */
@@ -332,10 +380,29 @@ body.dark-mode .info-icon:hover {
 }
 
 @keyframes flyAcross {
-    0% { left: -100px; top: 60px; opacity: 0; transform: rotate(15deg) scale(0.8); }
-    20% { opacity: 1; transform: rotate(5deg) scale(1) translateY(-15px); }
-    70% { opacity: 1; transform: rotate(2deg) scale(1.05) translateY(-5px); }
-    100% { left: calc(100vw + 100px); top: 10px; opacity: 0; transform: rotate(-5deg) scale(1.1) translateY(-25px); }
+    0% {
+        left: -100px;
+        top: 60px;
+        opacity: 0;
+        transform: rotate(15deg) scale(0.8);
+    }
+
+    20% {
+        opacity: 1;
+        transform: rotate(5deg) scale(1) translateY(-15px);
+    }
+
+    70% {
+        opacity: 1;
+        transform: rotate(2deg) scale(1.05) translateY(-5px);
+    }
+
+    100% {
+        left: calc(100vw + 100px);
+        top: 10px;
+        opacity: 0;
+        transform: rotate(-5deg) scale(1.1) translateY(-25px);
+    }
 }
 
 /* radial bar chart styles */
@@ -344,7 +411,9 @@ body.dark-mode .info-icon:hover {
     align-items: flex-start;
     justify-content: center;
 
-    #radial-legend { margin-top: 50px; }
+    #radial-legend {
+        margin-top: 50px;
+    }
 }
 
 /* Circle-packing styles */
@@ -367,7 +436,10 @@ body.dark-mode .info-icon:hover {
         text-anchor: middle;
     }
 
-    #circle-packing-legend-container { flex-shrink: 0; margin-top: 40px; }
+    #circle-packing-legend-container {
+        flex-shrink: 0;
+        margin-top: 40px;
+    }
 
     .circle-packing-legend-item {
         display: flex;
@@ -411,7 +483,12 @@ body.dark-mode .info-icon:hover {
     pointer-events: none;
     animation: tooltipPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 
-    strong { color: #0f172a; font-weight: 600; letter-spacing: 0.2px; }
+    strong {
+        color: #0f172a;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+    }
+
     hr {
         margin: 10px 0 !important;
         border: 0 !important;
@@ -420,8 +497,15 @@ body.dark-mode .info-icon:hover {
 }
 
 @keyframes tooltipPop {
-    0% { opacity: 0; transform: translateY(8px) scale(0.95); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+    0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.95);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 .recenter-btn {
@@ -458,7 +542,9 @@ body.dark-mode .info-icon:hover {
     backdrop-filter: blur(4px);
     transition: all 0.3s ease;
 
-    &:hover { background: rgba(255, 255, 255, 0.8); }
+    &:hover {
+        background: rgba(255, 255, 255, 0.8);
+    }
 }
 
 .y-axis-ring {
