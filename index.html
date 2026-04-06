@@ -25,11 +25,36 @@
     <main class="dashboard-content">
         <div>
             <section id="timeline-widget">
-                <h2>Total Fatalities Per Year</h2>
+                <div class="vis-header">
+                    <h2>Total Fatalities Per Year</h2>
+                    <div class="info-icon" tabindex="0">
+                        ?
+                        <div class="info-tooltip">
+                            <div class="tooltip-title">GLOBAL YEAR FILTER</div>
+                            <ul class="tooltip-list">
+                                <li><strong>Drag</strong> handle to select year</li>
+                                <li><strong>Syncs</strong> all data to that year</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <section id="radial-bar-chart-section">
-                <h2>Total Fatalities; Flight Phase vs Time of Crash</h2>
+                <div class="vis-header">
+                    <h2>Total Fatalities; Flight Phase vs Time of Crash</h2>
+                    <div class="info-icon" tabindex="0">
+                        ?
+                        <div class="info-tooltip">
+                            <div class="tooltip-title">TIME ANALYSIS</div>
+                            <ul class="tooltip-list">
+                                <li><strong>Hover</strong> for specific fatality counts</li>
+                                <li><strong>Select</strong> a bar to filter by time bin</li>
+                                <li><strong>Toggle</strong> bar again to clear filter</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
                 <div class="radial-container">
                     <div id="radial"></div>
                     <div id="radial-legend"></div>
@@ -39,12 +64,38 @@
 
         <div>
             <section id="choropleth-map-section">
-                <h2>Global Crash Distribution</h2>
+                <div class="vis-header">
+                    <h2>Global Crash Distribution</h2>
+                    <div class="info-icon" tabindex="0">
+                        ?
+                        <div class="info-tooltip">
+                            <div class="tooltip-title">SPATIAL MAP</div>
+                            <ul class="tooltip-list">
+                                <li><strong>Click</strong> continent/country to zoom</li>
+                                <li><strong>Scroll</strong> to zoom, <strong>Drag</strong> to pan</li>
+                                <li><strong>Double-click</strong> background to reset</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
                 <div id="map"></div>
             </section>
 
             <section id="circle-packing-plot-section">
-                <h2>Regional Crashes and Total Fatalities</h2>
+                <div class="vis-header">
+                    <h2>Regional Crashes and Total Fatalities</h2>
+                    <div class="info-icon" tabindex="0">
+                        ?
+                        <div class="info-tooltip">
+                            <div class="tooltip-title">HIERARCHY EXPLORER</div>
+                            <ul class="tooltip-list">
+                                <li><strong>Hover</strong> over circles to see details</li>
+                                <li><strong>Click</strong> to zoom into specific regions or crash sites.
+                                <li><strong>Click background</strong> (outside circles) to reset view</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
                 <div class="circle-packing-container">
                     <div id="circle-packing"></div>
                     <div id="circle-packing-legend-container">
