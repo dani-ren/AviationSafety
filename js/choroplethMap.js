@@ -149,8 +149,10 @@ class ChoroplethMap {
             .attr("stroke-width", 0.8)
             .style("cursor", "pointer")
             .on("click", function (event, continent) {
-                vis.showContinent(continent);
-                updateSpatialSelection(continent.properties.name, null, null);
+                if (continent.properties.totalFatalities > 0) {
+                    vis.showContinent(continent);
+                    updateSpatialSelection(continent.properties.name, null, null);
+                }
             })
             .on("mouseover", showMapTooltip)
             .on("mousemove", showMapTooltip)
@@ -173,8 +175,12 @@ class ChoroplethMap {
             .attr("stroke-width", 0.5)
             .on("click", function (event, d) {
                 event.stopPropagation();
+                if (d.properties.totalFatalities > 0) {
+                    updateSpatialSelection(d.properties.continent, d.properties.name, null);
+                } else {
+                    updateSpatialSelection(d.properties.continent, null, null);
+                }
                 vis.highlightCountry(d.properties.name);
-                updateSpatialSelection(d.properties.continent, d.properties.name, null);
             })
             .on("mouseover", showMapTooltip)
             .on("mousemove", showMapTooltip)
