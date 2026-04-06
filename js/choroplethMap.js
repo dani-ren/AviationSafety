@@ -237,13 +237,16 @@ class ChoroplethMap {
             .style("font-weight", "600")
             .text("Total Fatalities");
 
+        // Use the domain's max value for dynamic update
+        const maxVal = vis.colorScale.domain()[1];
+
         const legendScale = d3.scaleLinear()
             .domain(vis.colorScale.domain())
             .range([legendHeight, 0]);
 
         const legendAxis = d3.axisRight(legendScale)
-            .tickValues([0, vis.maxContinentFatalities])
-            .tickFormat(d3.format("d"))
+            .tickValues([0, maxVal])
+            .tickFormat(d3.format("d"));
 
         vis.legend.selectAll("rect")
             .data(d3.range(legendSteps))
@@ -254,7 +257,7 @@ class ChoroplethMap {
             .attr("width", legendWidth)
             .attr("height", rectHeight)
             .attr("fill", d => vis.colorScale(
-                vis.maxContinentFatalities * (1 - d / (legendSteps - 1))
+                maxVal * (1 - d / (legendSteps - 1))
             ));
 
         vis.legend.append("g")
@@ -316,12 +319,24 @@ class ChoroplethMap {
         vis.continentLayer.style("display", "none");
         vis.countryLayer.style("display", "block");
 
+        // Update color scale domain to continent's max country fatalities
+        const continentName = continent.properties.name;
+        const countriesInContinent = vis.countries.features.filter(c => c.properties.continent === continentName);
+        const maxCountryFatalities = d3.max(countriesInContinent, d => d.properties.totalFatalities || 0) || 0;
+        
+        vis.colorScale.domain([0, maxCountryFatalities || 1]);
+        vis.drawLegend();
+
+        // Update country colors based on new scale
         vis.countryLayer.selectAll(".country")
             .attr("stroke", "var(--map-stroke-default, #333)")
             .attr("stroke-width", 0.5)
             .style("display", d =>
                 d.properties.continent == continent.properties.name ? null : "none"
-            );
+            ).attr("fill", d => {
+                const value = d.properties.totalFatalities || 0;
+                return value > 0 ? vis.colorScale(value) : "#eee";
+            });
     }
 
     zoomToContinentByName(continentName) {
@@ -373,14 +388,22 @@ class ChoroplethMap {
         vis.countryLayer.style("display", "none");
         vis.continentLayer.style("display", "block");
 
+        vis.colorScale.domain([0, vis.maxContinentFatalities || 1]);
+        vis.drawLegend();
+
         vis.countryLayer.selectAll(".country")
             .style("display", null)
             .attr("stroke", "var(--map-stroke-default, #333)")
             .attr("stroke-width", 0.5);
 
+        // Update continent colors based on reset scale
         vis.continentLayer.selectAll(".continent")
             .attr("stroke", "var(--map-stroke-default, #333)")
-            .attr("stroke-width", 0.8);
+            .attr("stroke-width", 0.8)
+            .attr("fill", d => {
+                const value = d.properties.totalFatalities || 0;
+                return value > 0 ? vis.colorScale(value) : "#ccc"; 
+            });
     }
 
     // Apply crash site filter from the circle packing
@@ -435,5 +458,33 @@ class ChoroplethMap {
                 const value = d.properties.totalFatalities || 0;
                 return value > 0 ? vis.colorScale(value) : "#eee";
             });
+    }
+
+    zoomOutAndHighlightCountry(countryName) {
+        const vis = this;
+
+        // Reset zoom to global view
+        const transform = d3.zoomIdentity
+            .translate(vis.config.margin.left, vis.config.margin.top)
+            .scale(1);
+
+        vis.svg.transition()
+            .duration(750)
+            .call(vis.zoom.transform, transform);
+
+        vis.continentLayer.style("display", "block");
+        vis.countryLayer.style("display", "block");
+
+        // Highlight selected country
+        vis.countryLayer.selectAll(".country")
+            .style("display", d => 
+                d.properties.name === normalizeCountryName(countryName) ? null : "none"
+            )
+            .attr("stroke", d => 
+                d.properties.name === normalizeCountryName(countryName) ? "var(--map-stroke-highlight, #000)" : "var(--map-stroke-default, #333)"
+            )
+            .attr("stroke-width", d => 
+                d.properties.name === normalizeCountryName(countryName) ? 1.3 : 0.5
+            );
     }
 }
