@@ -129,7 +129,7 @@ body {
         }
 
         --map-stroke-default: rgba(255, 255, 255, 0.3);
-        --map-stroke-highlight: rgba(255, 255, 255);
+        --map-stroke-highlight: rgb(0, 0, 0);
     }
 }
 
@@ -181,6 +181,8 @@ body::before {
 
 .dashboard-header {
     position: relative;
+    display: flex;
+    justify-content: space-between;
     z-index: 1;
     margin-bottom: 30px;
     text-align: center;
@@ -212,6 +214,13 @@ body::before {
         gap: 30px;
         flex: 1;
     }
+}
+
+.dashboard-title {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    padding-left: 10px;
 }
 
 section {
@@ -450,8 +459,8 @@ body.dark-mode .info-icon:hover {
     }
 
     .circle-packing-color-box {
-        width: 12px;
-        height: 12px;
+        width: 15px;
+        height: 15px;
         margin-right: 10px;
         border-radius: 3px;
     }

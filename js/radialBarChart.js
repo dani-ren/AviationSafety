@@ -253,6 +253,8 @@ class RadialBarChart {
         legend.append('rect')
             .attr('width', 15)
             .attr('height', 15)
+            .attr('rx', 3)
+            .attr('ry', 3)
             .attr('fill', vis.colourScale);
 
         legend.append('text')

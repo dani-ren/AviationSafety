@@ -314,7 +314,7 @@ class ChoroplethMap {
 
         vis.countryLayer.selectAll(".country")
             .attr("stroke", d => d.properties.name === normalizeCountryName(countryName) ? "var(--map-stroke-highlight, #000)" : "var(--map-stroke-default, #333)")
-            .attr("stroke-width", d => d.properties.name === normalizeCountryName(countryName) ? 1 : 0.5);
+            .attr("stroke-width", d => d.properties.name === normalizeCountryName(countryName) ? 1.3 : 0.5);
     }
 
     // Called by resetAll() to get it back to the main view
