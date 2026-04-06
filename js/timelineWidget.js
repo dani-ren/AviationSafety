@@ -17,6 +17,7 @@ class TimelineWidget {
         }
 
         this.data = _data;
+        this.selectedDate = selectedYear;
         this.initVis();
     }
 
@@ -104,8 +105,6 @@ class TimelineWidget {
                 .attr("x1", snappedX)
                 .attr("x2", snappedX);
 
-            vis.selectedDate = snappedYear;
-
             vis.filterLine
                 .attr("x1", snappedX)
                 .attr("x2", snappedX);
@@ -114,7 +113,11 @@ class TimelineWidget {
                 .attr("x", snappedX)
                 .text(snappedYear.getFullYear());     
 
-            filterByYear(snappedYear);
+            // only update other plots if the year has changed
+            if (snappedYear.getFullYear() !== vis.selectedDate.getFullYear()) {
+                vis.selectedDate = snappedYear;
+                filterByYear(snappedYear);
+            }
             })
         );
 
