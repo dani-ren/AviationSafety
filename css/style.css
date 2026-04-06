@@ -441,7 +441,6 @@ body.dark-mode .info-icon:hover {
 
     #circle-packing-legend-container {
         flex-shrink: 0;
-        margin-top: 40px;
     }
 
     .circle-packing-legend-item {

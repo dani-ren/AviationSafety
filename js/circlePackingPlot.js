@@ -144,6 +144,15 @@ class CirclePackingPlot {
   renderLegend() {
     let vis = this;
 
+    const legendContainer = d3.select('#circle-packing-legend-container');
+    if (legendContainer.select('.legend-title').empty()) {
+      legendContainer.insert('div', ':first-child')
+          .attr('class', 'legend-title')
+          .style('font-weight', 'bold')
+          .style('margin-bottom', '10px')
+          .text('Crash Cause');
+    }
+
     vis.legend = d3.select('#circle-packing-legend')
         .selectAll('.circle-packing-legend-item')
         .data(vis.crashCauseScale.domain(), d => d)
