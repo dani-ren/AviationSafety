@@ -113,6 +113,7 @@ class TimelineWidget {
                 .attr("x", snappedX)
                 .text(snappedYear.getFullYear());     
 
+            // only update other plots if the year has changed
             if (snappedYear.getFullYear() !== vis.selectedDate.getFullYear()) {
                 vis.selectedDate = snappedYear;
                 filterByYear(snappedYear);

@@ -54,6 +54,7 @@ class CirclePackingPlot {
   updateVis() {
     let vis = this;
     
+    // Filter out no fatality crashes
     vis.plotData = vis.fullData.filter(d => d['Total fatalities'] > 0);
     
     vis.structuredPlotData = vis.structureData(vis.plotData);
