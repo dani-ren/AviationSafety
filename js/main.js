@@ -230,7 +230,6 @@ function showRadialTooltip(event, d, keys, colourScale, padding) {
 function filterByYear(year) {
     selectedYear = year;
     const yearValue = year.getFullYear();
-    console.log(yearValue)
 
     // reset spatial selection states so the dashboard knows we are no longer zoomed in
     selectedContinent = null;
