@@ -328,12 +328,6 @@ body.dark-mode .info-icon:hover {
     line-height: 1.5;
 }
 
-.info-icon:hover .info-tooltip,
-.info-icon:focus .info-tooltip {
-    visibility: visible;
-    opacity: 1;
-}
-
 .tooltip-title {
     font-size: 10px;
     letter-spacing: 1px;
