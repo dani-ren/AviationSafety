@@ -55,7 +55,7 @@ class CirclePackingPlot {
     let vis = this;
     
     vis.plotData = vis.fullData;
-
+    
     vis.structuredPlotData = vis.structureData(vis.plotData);
     vis.hierarchicalData = vis.pack(vis.structuredPlotData, vis.config.containerWidth, vis.config.containerHeight);
 
@@ -274,6 +274,7 @@ class CirclePackingPlot {
     let vis = this;
     if (!node) return;
     vis.zoom({ altKey: false }, node);
+    vis.renderVis();
   }
 
   zoomToContinent(continentName) {

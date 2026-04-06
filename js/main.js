@@ -78,7 +78,7 @@ Promise.all([
     timeline = new TimelineWidget({
         parentElement: '#timeline-widget',
     }, data);
-
+  
 }).catch(error => {
     console.error('Error loading the choropleth map!', error);
 });
