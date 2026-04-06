@@ -35,8 +35,14 @@ Promise.all([
     const parseDate = d3.timeParse('%Y-%m-%d');
 
     data.forEach(d => {
-        d.Date = parseDate(d.Date)
+        d.Date = parseDate(d.Date);
         d.fatalities = +d['Total fatalities'] || 0;
+        if (d.Region === "World") {
+            d.Region = "Marine Waters"
+        }
+        if (d.Country === "World") {
+            d.Country = "Marine Waters"
+        }
     });
 
     yearData = data.filter(d => d.Date.getFullYear() === selectedYear.getFullYear());
@@ -129,6 +135,10 @@ function updateSpatialSelection(continent, country, site) {
     selectedCrashSite = site;
 
     if (!mapVis || !circleVis) return;
+
+    if (continent === "Marine Waters") {
+        return;
+    }
 
     if (!continent) {
         // reset to global view
