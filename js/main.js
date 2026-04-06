@@ -13,7 +13,7 @@
  */
 
 // global variables for data and charts
-let data;
+let data, yearData;
 let mapVis, circleVis, radialVis;
 let globalMaxFatalities = 0;
 
@@ -22,7 +22,7 @@ let selectedContinent = null;
 let selectedCountry = null;
 let selectedCrashSite = null;
 let selectedTimeBin = null;
-let selectedYear = null;
+let selectedYear = new Date('2000-02-02');
 
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
@@ -31,10 +31,20 @@ Promise.all([
 ]).then(([crashData, worldData, countryFeatures]) => {
     data = crashData;
 
+    // parse dates to put them in date objects for easy access in timeline widget
+    const parseDate = d3.timeParse('%Y-%m-%d');
+
+    data.forEach(d => {
+        d.Date = parseDate(d.Date)
+        d.fatalities = +d['Total fatalities'] || 0;
+    });
+
+    yearData = data.filter(d => d.Date.getFullYear() === selectedYear.getFullYear());
+
     // sum fatalities by country
     const fatalitiesByCountry = d3.rollup(
-        data,
-        rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
+        yearData,
+        rows => d3.sum(rows, d => d['Total fatalities']),
         d => (d.Country || '').trim()
     );
     const continentByCountry = createCountryContinentLookup(countryFeatures);
@@ -51,20 +61,12 @@ Promise.all([
                 type: 'FeatureCollection',
                 features: continents
             },
-            crashData: data // pass this in to filter by this from the circle packing plot
+            crashData: yearData // pass this in to filter by this from the circle packing plot
         }
     );
 
-    // parse dates to put them in date objects for easy access in timeline widget
-    const parseDate = d3.timeParse('%Y-%m-%d');
-
-    data.forEach(d => {
-        d.Date = parseDate(d.Date)
-        d.fatalities = +d['Total fatalities'] || 0;
-    });
-
     // radial bar chart
-    const formattedRadialData = prepareRadialData(data);
+    const formattedRadialData = prepareRadialData(yearData);
     const years = d3.groups(data, d => d.Date.getFullYear());
     globalMaxFatalities = d3.max(years, ([year, yearData]) => {
         const yearRadialData = prepareRadialData(yearData);
@@ -82,14 +84,11 @@ Promise.all([
     // circle-packing plot
     circleVis = new CirclePackingPlot({
         parentElement: '#circle-packing'
-    }, data);
+    }, yearData);
 
     timeline = new TimelineWidget({
         parentElement: '#timeline-widget',
-    }, data);
-
-    filterByYear(new Date(2000, 0, 1));
-  
+    }, data); 
 }).catch(error => {
     console.error('Error loading the choropleth map!', error);
 });
@@ -103,16 +102,11 @@ function updateTimeFilter(timeBin) {
     selectedCountry = null;
     selectedCrashSite = null;
 
-    let filteredData = data;
-
-    // ensure we respect the current year filter if one is active
-    if (selectedYear) {
-        filteredData = data.filter(d => d.Date.getFullYear() === selectedYear.getFullYear());
-    }
+    let filteredData = yearData;
 
     // apply time bin filter using our shared helper function
     if (timeBin) {
-        filteredData = filteredData.filter(d => getTimeBin(d.Time) === timeBin);
+        filteredData = yearData.filter(d => getTimeBin(d.Time) === timeBin);
     }
 
     // push the new data to other charts, and always reset the spatial zooms
@@ -242,25 +236,28 @@ function filterByYear(year) {
     selectedCountry = null;
     selectedCrashSite = null;
 
-    let filteredYearOnly = data.filter(d => d.Date.getFullYear() === yearValue);
-    // if a time bin is already selected, apply that filter too
-    const filteredSpatial = selectedTimeBin
-        ? filteredYearOnly.filter(d => getTimeBin(d.Time) === selectedTimeBin)
-        : filteredYearOnly;
+    // Immediately fitler by default year
+    let filteredData = data.filter(d => d.Date.getFullYear() === yearValue);
+    yearData = filteredData;
+
+    // Filter by time bin if selected
+    if (selectedTimeBin) {
+        filteredData = filteredData.filter(d => getTimeBin(d.Time) === selectedTimeBin);
+    }
 
     // push the new data to other charts, and always reset the spatial zooms
     // to show the new global context, whether filtering or un-filtering
     if (mapVis) {
-        mapVis.updateData(filteredSpatial);
+        mapVis.updateData(filteredData);
         mapVis.applyCrashSiteFilter(null);
         mapVis.resetView();
     }
     if (circleVis) {
-        circleVis.updateData(filteredSpatial);
+        circleVis.updateData(filteredData);
         circleVis.resetView();
     }
     if (radialVis) {
-        radialVis.data = prepareRadialData(filteredYearOnly);
+        radialVis.data = prepareRadialData(yearData);
         radialVis.updateVis();
     }
 }
