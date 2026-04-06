@@ -200,7 +200,6 @@ class RadialBarChart {
 
         yTickGroup.append('circle')
             .attr('fill', 'none')
-            // .attr('stroke', '#ccc')
             .attr('class', 'y-axis-ring')
             .attr('r', vis.yScale);
 
