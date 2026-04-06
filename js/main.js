@@ -142,7 +142,7 @@ function updateSpatialSelection(continent, country, site) {
         circleVis.zoomToContinent(continent);
     } else if (!site) {
         mapVis.applyCrashSiteFilter(null);
-        mapVis.zoomToCountryWithTransition(continent, country);
+        mapVis.zoomToCountryByName(continent, country);
         circleVis.zoomToCountry(continent, country);
     } else {
         // zoom to specific crash site (keeps map zoomed to country, but applies site filter)
