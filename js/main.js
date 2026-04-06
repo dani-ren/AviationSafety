@@ -13,15 +13,16 @@
  */
 
 // global variables for data and charts
-let data;
+let data, yearData;
 let mapVis, circleVis, radialVis;
+let globalMaxFatalities = 0;
 
 // global state so we know what is currently selected across different views
 let selectedContinent = null;
 let selectedCountry = null;
 let selectedCrashSite = null;
 let selectedTimeBin = null;
-let selectedYear = null;
+let selectedYear = new Date('2000-02-02');
 
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
@@ -30,10 +31,26 @@ Promise.all([
 ]).then(([crashData, worldData, countryFeatures]) => {
     data = crashData;
 
+    // parse dates to put them in date objects for easy access in timeline widget
+    const parseDate = d3.timeParse('%Y-%m-%d');
+
+    data.forEach(d => {
+        d.Date = parseDate(d.Date);
+        d.fatalities = +d['Total fatalities'] || 0;
+        if (d.Region === "World") {
+            d.Region = "Marine Waters"
+        }
+        if (d.Country === "World") {
+            d.Country = "Marine Waters"
+        }
+    });
+
+    yearData = data.filter(d => d.Date.getFullYear() === selectedYear.getFullYear());
+
     // sum fatalities by country
     const fatalitiesByCountry = d3.rollup(
-        data,
-        rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
+        yearData,
+        rows => d3.sum(rows, d => d['Total fatalities']),
         d => (d.Country || '').trim()
     );
     const continentByCountry = createCountryContinentLookup(countryFeatures);
@@ -50,35 +67,34 @@ Promise.all([
                 type: 'FeatureCollection',
                 features: continents
             },
-            crashData: data // pass this in to filter by this from the circle packing plot
+            crashData: yearData // pass this in to filter by this from the circle packing plot
         }
     );
 
     // radial bar chart
-    const formattedRadialData = prepareRadialData(data);
+    const formattedRadialData = prepareRadialData(yearData);
+    const years = d3.groups(data, d => d.Date.getFullYear());
+    globalMaxFatalities = d3.max(years, ([year, yearData]) => {
+        const yearRadialData = prepareRadialData(yearData);
+        return d3.max(yearRadialData, d => {
+            const keys = Object.keys(d).filter(k => k !== 'timeBin');
+            return d3.sum(keys, k => d[k]);
+        });
+    });
 
     radialVis = new RadialBarChart({
         parentElement: '#radial',
         legendElement: '#radial-legend'
     }, formattedRadialData);
 
-    // parse dates to put them in date objects for easy access in timeline widget
-    const parseDate = d3.timeParse('%Y-%m-%d');
-
-    data.forEach(d => {
-        d.Date = parseDate(d.Date)
-        d.fatalities = +d['Total fatalities'] || 0;
-    });
-
     // circle-packing plot
     circleVis = new CirclePackingPlot({
         parentElement: '#circle-packing'
-    }, data);
+    }, yearData);
 
     timeline = new TimelineWidget({
         parentElement: '#timeline-widget',
-    }, data);
-  
+    }, data); 
 }).catch(error => {
     console.error('Error loading the choropleth map!', error);
 });
@@ -92,11 +108,11 @@ function updateTimeFilter(timeBin) {
     selectedCountry = null;
     selectedCrashSite = null;
 
-    let filteredData = data;
+    let filteredData = yearData;
 
     // apply time bin filter using our shared helper function
     if (timeBin) {
-        filteredData = data.filter(d => getTimeBin(d.Time) === timeBin);
+        filteredData = yearData.filter(d => getTimeBin(d.Time) === timeBin);
     }
 
     // push the new data to other charts, and always reset the spatial zooms
@@ -107,8 +123,8 @@ function updateTimeFilter(timeBin) {
         mapVis.resetView();
     }
     if (circleVis) {
-        circleVis.updateData(filteredData);
         circleVis.resetView();
+        circleVis.updateData(filteredData);
     }
 }
 
@@ -119,6 +135,10 @@ function updateSpatialSelection(continent, country, site) {
     selectedCrashSite = site;
 
     if (!mapVis || !circleVis) return;
+
+    if (continent === "Marine Waters") {
+        return;
+    }
 
     if (!continent) {
         // reset to global view
@@ -163,21 +183,28 @@ function hideTooltip() {
 }
 
 function showMapTooltip(event, d) {
-    d3.select('#tooltip')
+    const tooltip = d3.select('#tooltip')
         .style('display', 'block')
-        .style('left', (event.pageX + 15) + 'px')
-        .style('top', (event.pageY - 30) + 'px')
         .html(`
             <strong>${d.properties.name}</strong><br>
             ${(d.properties.totalFatalities || 0).toLocaleString()} Total Fatalities
         `);
+
+    // calculate if tooltip goes off bottom of screen
+    const tooltipHeight = tooltip.node().getBoundingClientRect().height;
+    let topPos = event.pageY - 30;
+    if (event.clientY + tooltipHeight > window.innerHeight) {
+        topPos = event.pageY - tooltipHeight;
+    }
+
+    tooltip
+        .style('left', (event.pageX + 15) + 'px')
+        .style('top', topPos + 'px');
 }
 
 function showCircleTooltip(event, d, padding) {
-    d3.select('#tooltip')
+    const tooltip = d3.select('#tooltip')
         .style('display', 'block')
-        .style('left', (event.pageX + padding) + 'px')
-        .style('top', (event.pageY + padding) + 'px')
         .html(`
             <div>${d.data['Schedule']}</div>
             <div>${d.data['Date']}</div>
@@ -191,6 +218,17 @@ function showCircleTooltip(event, d, padding) {
             <div><strong>Total fatalities: </strong>${d.data['Total fatalities']}</div>
             <div><strong>Crash cause: </strong>${d.data['Crash cause']}</div>
         `);
+
+    // calculate if tooltip goes off bottom of screen
+    const tooltipHeight = tooltip.node().getBoundingClientRect().height;
+    let topPos = event.pageY + padding;
+    if (event.clientY + tooltipHeight > window.innerHeight) {
+        topPos = event.pageY - tooltipHeight;
+    }
+
+    tooltip
+        .style('left', (event.pageX + padding) + 'px')
+        .style('top', topPos + 'px');
 }
 
 function showRadialTooltip(event, d, keys, colourScale, padding) {
@@ -209,11 +247,20 @@ function showRadialTooltip(event, d, keys, colourScale, padding) {
     tooltipHtml +=
         `<hr style="margin: 6px 0; border: 0; border-top: 1px solid #ccc;"><div><strong>Total Fatalities:</strong> ${totalFatalities}</div>`;
 
-    d3.select('#tooltip')
+    const tooltip = d3.select('#tooltip')
         .style('display', 'block')
-        .html(tooltipHtml)
+        .html(tooltipHtml);
+
+    // calculate if tooltip goes off bottom of screen
+    const tooltipHeight = tooltip.node().getBoundingClientRect().height;
+    let topPos = event.pageY - padding;
+    if (event.clientY + tooltipHeight > window.innerHeight) {
+        topPos = event.pageY - tooltipHeight;
+    }
+
+    tooltip
         .style('left', (event.pageX + padding) + 'px')
-        .style('top', (event.pageY - padding) + 'px');
+        .style('top', topPos + 'px');
 }
 
 // coordinate the global filtering of times
@@ -226,21 +273,28 @@ function filterByYear(year) {
     selectedCountry = null;
     selectedCrashSite = null;
 
-    let filtered = data.filter(d => d.Date.getFullYear() === yearValue);
+    // Immediately fitler by default year
+    let filteredData = data.filter(d => d.Date.getFullYear() === yearValue);
+    yearData = filteredData;
+
+    // Filter by time bin if selected
+    if (selectedTimeBin) {
+        filteredData = filteredData.filter(d => getTimeBin(d.Time) === selectedTimeBin);
+    }
 
     // push the new data to other charts, and always reset the spatial zooms
     // to show the new global context, whether filtering or un-filtering
     if (mapVis) {
-        mapVis.updateData(filtered);
+        mapVis.updateData(filteredData);
         mapVis.applyCrashSiteFilter(null);
         mapVis.resetView();
     }
     if (circleVis) {
-        circleVis.updateData(filtered);
         circleVis.resetView();
+        circleVis.updateData(filteredData);
     }
     if (radialVis) {
-        radialVis.data = prepareRadialData(filtered);
+        radialVis.data = prepareRadialData(yearData);
         radialVis.updateVis();
     }
 }

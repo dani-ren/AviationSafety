@@ -8,7 +8,7 @@ class RadialBarChart {
             containerWidth: 400,
             containerHeight: 400,
             tooltipPadding: 15,
-            margin: {top: 40, right: 40, bottom: 40, left: 40},
+            margin: {top: 20, right: 10, bottom: 10, left: 10},
             innerRadius: 80
         }
         this.data = _data;
@@ -49,7 +49,7 @@ class RadialBarChart {
         vis.legendSvg = d3.select(vis.config.legendElement)
             .append('svg')
             .attr('width', 220)
-            .attr('height', 200);
+            .attr('height', 350);
 
         vis.updateVis();
     }
@@ -64,7 +64,7 @@ class RadialBarChart {
         vis.series = vis.stack(vis.data);
 
         vis.xScale.domain(vis.data.map(d => d[vis.groupKey]));
-        vis.yScale.domain([0, d3.max(vis.series, d => d3.max(d, d => d[1]))]);
+        vis.yScale.domain([0, globalMaxFatalities || 100]);
         vis.colourScale.domain(vis.keys);
 
         vis.renderVis();
@@ -72,6 +72,11 @@ class RadialBarChart {
 
     renderVis() {
         let vis = this;
+
+        vis.svg.on('click', () => {
+            updateTimeFilter(null);
+            vis.renderVis();
+        });
 
         // draw arcs
         let arcGroups = vis.arcGroup.selectAll('.series')
@@ -143,6 +148,8 @@ class RadialBarChart {
                 hideTooltip();
             })
             .on('click', (event, d) => {
+                event.stopPropagation();
+
                 const timeStr = d[vis.groupKey];
                 if (selectedTimeBin === timeStr) {
                     updateTimeFilter(null);
@@ -200,7 +207,7 @@ class RadialBarChart {
 
         yTickGroup.append('circle')
             .attr('fill', 'none')
-            .attr('stroke', '#ccc')
+            .attr('class', 'y-axis-ring')
             .attr('r', vis.yScale);
 
         yTickGroup.append('text')
@@ -227,6 +234,16 @@ class RadialBarChart {
             .attr('font-family', 'sans-serif')
             .text('Flight Phase');
 
+        vis.legendSvg.append('text')
+            .attr('class', 'selected-time-label')
+            .attr('x', 0)
+            .attr('y', (vis.colourScale.domain().length * 25) + 60) // position below the list
+            .attr('font-family', 'sans-serif')
+            .attr('font-size', '13px')
+            .html(() => {
+                return selectedTimeBin ? `Selected Time: ${selectedTimeBin}` : "No Time Selected";
+            });
+
         let legend = vis.legendSvg.selectAll('.legend-item')
             .data(vis.colourScale.domain())
             .join('g')
@@ -236,6 +253,8 @@ class RadialBarChart {
         legend.append('rect')
             .attr('width', 15)
             .attr('height', 15)
+            .attr('rx', 3)
+            .attr('ry', 3)
             .attr('fill', vis.colourScale);
 
         legend.append('text')

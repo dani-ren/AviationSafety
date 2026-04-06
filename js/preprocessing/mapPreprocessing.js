@@ -21,7 +21,9 @@ const CONTINENT_OVERRIDES = {
     "Czech Republic": "Europe",
     "Republic of Moldova": "Europe",
     "The former Yugoslav Republic of Macedonia": "Europe",
-    "United Kingdom of Great Britain and Northern Ireland": "Europe"
+    "United Kingdom of Great Britain and Northern Ireland": "Europe",
+
+    "Bahamas": "Central America"
 };
 
 /**
@@ -36,8 +38,12 @@ function createCountryContinentLookup(countryFeatures) {
         const name = feature.properties.ADMIN;
         let continent = feature.properties.CONTINENT;
 
+        if (continent === "North America" && name !== "United States of America" && name !== "Canada") {
+            continent = "Central America"
+        }
+
         if (continent == "Other" || continent == "Seven seas (open ocean)") {
-            continent = null;
+            continent = "N/A";
         }
 
         continentByCountry.set(name, continent);

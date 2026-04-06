@@ -54,7 +54,8 @@ class CirclePackingPlot {
   updateVis() {
     let vis = this;
     
-    vis.plotData = vis.fullData;
+    // Filter out no fatality crashes
+    vis.plotData = vis.fullData.filter(d => d['Total fatalities'] > 0);
     
     vis.structuredPlotData = vis.structureData(vis.plotData);
     vis.hierarchicalData = vis.pack(vis.structuredPlotData, vis.config.containerWidth, vis.config.containerHeight);
@@ -301,9 +302,7 @@ class CirclePackingPlot {
 
   resetView() {
     let vis = this;
-
     vis.focus = vis.hierarchicalData;
-    vis.renderVis();
-    vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
+    vis.zoomToNode(vis.hierarchicalData);
   }
 }

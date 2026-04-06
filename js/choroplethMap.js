@@ -13,7 +13,7 @@ class ChoroplethMap {
             parentElement: _config.parentElement,
             containerWidth: _config.containerWidth || 400,
             containerHeight: _config.containerHeight || 300,
-            margin: _config.margin || { top: 20, right: 20, bottom: 20, left: 20 }
+            margin: _config.margin || { top: 20, right: 0, bottom: 0, left: 0 }
         };
 
         this.world = _data.world;
@@ -145,7 +145,7 @@ class ChoroplethMap {
                     return "#ccc";
                 }
             })
-            .attr("stroke", "#333")
+            .attr("stroke", "var(--map-stroke-default, #333)")
             .attr("stroke-width", 0.8)
             .style("cursor", "pointer")
             .on("click", function (event, continent) {
@@ -169,7 +169,7 @@ class ChoroplethMap {
                 }
                 return "#eee";
             })
-            .attr("stroke", "#333")
+            .attr("stroke", "var(--map-stroke-default, #333)")
             .attr("stroke-width", 0.5)
             .on("click", function (event, d) {
                 event.stopPropagation();
@@ -204,7 +204,8 @@ class ChoroplethMap {
             .range([legendHeight, 0]);
 
         const legendAxis = d3.axisRight(legendScale)
-            .tickValues([0, vis.maxContinentFatalities]);
+            .tickValues([0, vis.maxContinentFatalities])
+            .tickFormat(d3.format("d"))
 
         vis.legend.selectAll("rect")
             .data(d3.range(legendSteps))
@@ -278,7 +279,7 @@ class ChoroplethMap {
         vis.countryLayer.style("display", "block");
 
         vis.countryLayer.selectAll(".country")
-            .attr("stroke", "#333")
+            .attr("stroke", "var(--map-stroke-default, #333)")
             .attr("stroke-width", 0.5)
             .style("display", d =>
                 d.properties.continent == continent.properties.name ? null : "none"
@@ -312,8 +313,8 @@ class ChoroplethMap {
         const vis = this;
 
         vis.countryLayer.selectAll(".country")
-            .attr("stroke", d => d.properties.name === normalizeCountryName(countryName) ? "#000" : "#333")
-            .attr("stroke-width", d => d.properties.name === normalizeCountryName(countryName) ? 1.5 : 0.5);
+            .attr("stroke", d => d.properties.name === normalizeCountryName(countryName) ? "var(--map-stroke-highlight, #000)" : "var(--map-stroke-default, #333)")
+            .attr("stroke-width", d => d.properties.name === normalizeCountryName(countryName) ? 1.3 : 0.5);
     }
 
     // Called by resetAll() to get it back to the main view
@@ -334,11 +335,11 @@ class ChoroplethMap {
 
         vis.countryLayer.selectAll(".country")
             .style("display", null)
-            .attr("stroke", "#333")
+            .attr("stroke", "var(--map-stroke-default, #333)")
             .attr("stroke-width", 0.5);
 
         vis.continentLayer.selectAll(".continent")
-            .attr("stroke", "#333")
+            .attr("stroke", "var(--map-stroke-default, #333)")
             .attr("stroke-width", 0.8);
     }
 
@@ -356,13 +357,13 @@ class ChoroplethMap {
         const fatalitiesByCountry = d3.rollup(
             filteredData,
             rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
-            d => (d.Country || '').trim()
+            d => normalizeCountryName((d['Country'] || '').trim())
         );
 
         // Recompute the totals
         vis.countries.features.forEach(country => {
-            const name = country.properties.name;
-            country.properties.totalFatalities = fatalitiesByCountry.get(name) || 0;
+            const countryName = normalizeCountryName(country.properties.name || '');
+            country.properties.totalFatalities = fatalitiesByCountry.get(countryName) || 0;
         });
 
         vis.continents.forEach(continent => {

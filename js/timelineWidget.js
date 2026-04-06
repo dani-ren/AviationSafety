@@ -11,12 +11,13 @@ class TimelineWidget {
     constructor(_config, _data) {
         this.config = {
             parentElement: _config.parentElement,
-            containerWidth: 400,
+            containerWidth: 550,
             containerHeight: 200,
-            margin: {top: 50, right: 50, bottom: 50, left: 50},
+            margin: {top: 38, right: 50, bottom: 60, left: 50},
         }
 
         this.data = _data;
+        this.selectedDate = selectedYear;
         this.initVis();
     }
 
@@ -36,7 +37,11 @@ class TimelineWidget {
 
         vis.xAxis = d3.axisBottom(vis.xScale)
             .tickSizeOuter(0)
-            .ticks(d3.timeYear.every(2));
+            .ticks(d3.timeYear.every(1)) // tick for every year
+            .tickFormat((d, i) => {
+                // only include label string for every 2nd tick
+                return i % 2 === 0 ? d3.timeFormat("%Y")(d) : "";
+            });
 
         vis.yAxis = d3.axisLeft(vis.yScale)
             .tickSizeOuter(0)
@@ -86,10 +91,15 @@ class TimelineWidget {
             .attr("stroke-width", 2);
 
         vis.topText = vis.chart.append('text')
-            .attr('class', 'timeline-filter')
-            .attr('y', -20)
-            .attr('text-anchor', 'middle')
-            .text('All Time');
+            .attr('class', 'timeline-filter timeline-count-label')
+            .attr('y', -23)
+            .attr('text-anchor', 'middle');
+
+        vis.yearLabel = vis.chart.append('text')
+            .attr('class', 'timeline-filter timeline-year-label')
+            .attr('y', vis.height + 58) // position below the slider
+            .attr('font-size', '11px')
+            .attr('text-anchor', 'middle');
 
         vis.handle.call(
             d3.drag()
@@ -104,17 +114,28 @@ class TimelineWidget {
                 .attr("x1", snappedX)
                 .attr("x2", snappedX);
 
-            vis.selectedDate = snappedYear;
-
             vis.filterLine
                 .attr("x1", snappedX)
                 .attr("x2", snappedX);
 
+            // bottom year label
+            vis.yearLabel
+                .attr("x", snappedX)
+                .text(snappedYear.getFullYear());
+
+            // find the fatality count for the snapped year
+            const yearRecord = vis.fatalitiesPerYear.find(d => d.year.getFullYear() === snappedYear.getFullYear());
+            const count = yearRecord ? yearRecord.fatalities : 0;
+
             vis.topText
                 .attr("x", snappedX)
-                .text(snappedYear.getFullYear());     
+                .text(`${count.toLocaleString()} Fatalities`);
 
-            filterByYear(snappedYear);
+            // only update other plots if the year has changed
+            if (snappedYear.getFullYear() !== vis.selectedDate.getFullYear()) {
+                vis.selectedDate = snappedYear;
+                filterByYear(snappedYear);
+            }
             })
         );
 
@@ -151,6 +172,21 @@ class TimelineWidget {
             .y(d => vis.yScale(d.fatalities))
 
         vis.renderVis();
+
+        const initialX = vis.xScale(vis.selectedDate);
+        const initialData = vis.fatalitiesPerYear.find(d =>
+            d.year.getFullYear() === vis.selectedDate.getFullYear()
+        );
+
+        // sync the visuals to the current selectedDate
+        vis.handle.attr("cx", initialX);
+        vis.filterLine.attr("x1", initialX).attr("x2", initialX);
+        vis.yearLabel.attr("x", initialX).text(vis.selectedDate.getFullYear());
+
+        // populate the fatalities count
+        vis.topText
+            .attr("x", initialX)
+            .text(`${(initialData ? initialData.fatalities : 0).toLocaleString()} Fatalities`);
     }
 
     renderVis() {
