@@ -302,9 +302,7 @@ class CirclePackingPlot {
 
   resetView() {
     let vis = this;
-
     vis.focus = vis.hierarchicalData;
-    vis.renderVis();
-    vis.zoomTo([vis.focus.x, vis.focus.y, vis.focus.r * 2]);
+    vis.zoomToNode(vis.hierarchicalData);
   }
 }
