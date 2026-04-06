@@ -37,6 +37,12 @@ class RadialBarChart {
             .append('svg')
             .attr('width', vis.config.containerWidth)
             .attr('height', vis.config.containerHeight);
+        
+        // Transparent layer that is clickable to remove selection
+        vis.plotArea = vis.svg.append('rect')
+            .attr('width', vis.config.containerWidth)
+            .attr('height', vis.config.containerHeight)
+            .attr('fill', 'transparent');
 
         vis.chart = vis.svg.append('g')
             .attr('transform', `translate(${vis.width / 2 + vis.config.margin.left},${vis.height / 2 + vis.config.margin.top})`);
@@ -72,6 +78,15 @@ class RadialBarChart {
 
     renderVis() {
         let vis = this;
+
+        vis.plotArea.on('click', () => {
+            // undo selection
+            if (selectedTimeBin !== null) {
+                updateTimeFilter(null);
+                vis.renderVis();
+            }
+            
+        });
 
         // draw arcs
         let arcGroups = vis.arcGroup.selectAll('.series')
@@ -149,6 +164,7 @@ class RadialBarChart {
                 } else {
                     updateTimeFilter(timeStr);
                 }
+                event.stopPropagation();
                 vis.renderVis();
             });
 
