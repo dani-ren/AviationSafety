@@ -297,6 +297,8 @@ class ChoroplethMap {
     zoomToCountryByName(continentName, countryName) {
         const vis = this;
 
+        vis.zoomToContinentByName(continentName);
+
         vis.countryLayer.style("display", "block");
         vis.continentLayer.style("display", "none");
 
