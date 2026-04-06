@@ -51,7 +51,7 @@ Promise.all([
     const fatalitiesByCountry = d3.rollup(
         yearData,
         rows => d3.sum(rows, d => d['Total fatalities']),
-        d => (d.Country || '').trim()
+        d => normalizeCountryName((d.Country || '').trim())
     );
     const continentByCountry = createCountryContinentLookup(countryFeatures);
 
