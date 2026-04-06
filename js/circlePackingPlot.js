@@ -82,6 +82,7 @@ class CirclePackingPlot {
         .on('mouseover', function (event, d) {
           d3.select(this).attr('stroke', '#000');
           if (d.depth === 4) {
+            d3.select(this).attr('cursor', 'default');
             showCircleTooltip(event, d, vis.config.tooltipPadding);
           }
         })
@@ -98,11 +99,6 @@ class CirclePackingPlot {
           event.stopPropagation();
 
           if (!d.children) {
-            updateSpatialSelection(
-                d.parent.parent.parent.data.label,
-                d.parent.parent.data.label,
-                d.parent.data.label
-            );
             return;
           }
 
