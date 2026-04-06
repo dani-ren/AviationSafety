@@ -126,6 +126,8 @@ function updateTimeFilter(timeBin) {
         circleVis.resetView();
         circleVis.updateData(filteredData);
     }
+
+    updateFilterStatusDisplay();
 }
 
 // coordinate zooming across the map and circle packing
@@ -159,6 +161,8 @@ function updateSpatialSelection(continent, country, site) {
         mapVis.applyCrashSiteFilter(site);
         mapVis.zoomToCountryByName(continent, country);
     }
+
+    updateFilterStatusDisplay();
 }
 
 // clear all continent, country, and selected crash site, reset spatial views (choropleth + circle packing)
@@ -175,6 +179,8 @@ function resetAllViews() {
     if (circleVis) {
         circleVis.resetView();
     }
+
+    updateFilterStatusDisplay();
 }
 
 function hideTooltip() {
@@ -296,4 +302,21 @@ function filterByYear(year) {
         radialVis.data = prepareRadialData(yearData);
         radialVis.updateVis();
     }
+
+    updateFilterStatusDisplay();
+}
+
+function updateFilterStatusDisplay() {
+    // update time bin
+    d3.select('#status-time').text(selectedTimeBin || 'All Day');
+
+    // update region and country
+    let regionText = 'Global';
+    if (selectedContinent) {
+        regionText = selectedCountry ? `${selectedCountry}, ${selectedContinent}` : selectedContinent;
+    }
+    d3.select('#status-region').text(regionText);
+
+    // update crash site
+    d3.select('#status-site').text(selectedCrashSite || 'All Sites');
 }

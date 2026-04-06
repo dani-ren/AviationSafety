@@ -53,19 +53,6 @@ class ChoroplethMap {
             .attr("class", "legend")
             .attr("transform", `translate(40, 40)`);
 
-        legendContainer.append("button")
-            .attr("class", "recenter-btn")
-            .text("Recenter Map")
-            .on("click", () => {
-                const transform = d3.zoomIdentity
-                    .scale(1)
-                    .translate(vis.config.margin.left, vis.config.margin.top)
-
-                vis.svg.transition()
-                    .duration(750)
-                    .call(vis.zoom.transform, transform);
-            });
-
         // Append group element for the actual map chart, then position
         vis.chart = vis.svg
             .append("g")
@@ -80,6 +67,51 @@ class ChoroplethMap {
         vis.path = d3.geoPath().projection(vis.projection);
         vis.continentLayer = vis.chart.append("g").attr("class", "continents");
         vis.countryLayer = vis.chart.append("g").attr("class", "countries").style("display", "none");
+
+        // recenter map button
+        const recenterG = vis.svg.append('g')
+            .attr('class', 'recenter-icon-btn')
+            .attr('transform', `translate(${vis.config.containerWidth - 40}, 20)`) // top-right corner
+            .style('cursor', 'pointer')
+            .on('click', () => {
+                const transform = d3.zoomIdentity
+                    .scale(1)
+                    .translate(vis.config.margin.left, vis.config.margin.top);
+
+                vis.svg.transition()
+                    .duration(750)
+                    .call(vis.zoom.transform, transform);
+            });
+
+        recenterG.append('circle')
+            .attr('r', 15)
+            .attr('fill', 'rgba(255, 255, 255, 0.7)')
+            .attr('stroke', 'rgba(0, 0, 0, 0.1)');
+
+        recenterG.append('path')
+            .attr('d', 'M-10 0 L10 0 M0 -10 L0 10 M0 0 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0')
+            .attr('fill', 'none')
+            .attr('stroke', '#475569')
+            .attr('stroke-width', 1.5);
+
+        recenterG
+            .on('mouseover', (event) => {
+                const tooltip = d3.select('#tooltip');
+                tooltip
+                    .style('display', 'block')
+                    .html(`<strong>Recenter Map</strong>`)
+                    .style('left', (event.pageX + 15) + 'px');
+
+                const tooltipHeight = tooltip.node().getBoundingClientRect().height;
+                let topPos = event.pageY - 10;
+                if (event.clientY + tooltipHeight > window.innerHeight) {
+                    topPos = event.pageY - tooltipHeight;
+                }
+                tooltip.style('top', topPos + 'px');
+            })
+            .on('mouseout', () => {
+                d3.select('#tooltip').style('display', 'none'); // or call hideTooltip()
+            });
 
         // Initialize zoom behaviour
         vis.zoom = d3.zoom()
