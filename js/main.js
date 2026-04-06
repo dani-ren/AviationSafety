@@ -237,9 +237,11 @@ function filterByYear(year) {
     selectedCountry = null;
     selectedCrashSite = null;
 
+    // Immediately fitler by default year
     let filteredData = data.filter(d => d.Date.getFullYear() === yearValue);
     yearData = filteredData;
 
+    // Filter by time bin if selected
     if (selectedTimeBin) {
         filteredData = filteredData.filter(d => getTimeBin(d.Time) === selectedTimeBin);
     }
