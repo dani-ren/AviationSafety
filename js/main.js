@@ -155,9 +155,9 @@ function updateSpatialSelection(continent, country, site) {
         mapVis.zoomToCountryByName(continent, country);
         circleVis.zoomToCountry(continent, country);
     } else {
-        // zoom to specific crash site (keeps map zoomed to country, but applies site filter)
+        // zoom out to global view but highlight the specific country, applying site filter
         mapVis.applyCrashSiteFilter(site);
-        mapVis.zoomToCountryByName(continent, country);
+        mapVis.zoomOutAndHighlightCountry(country);
     }
 }
 
