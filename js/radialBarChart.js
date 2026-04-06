@@ -234,16 +234,6 @@ class RadialBarChart {
             .attr('font-family', 'sans-serif')
             .text('Flight Phase');
 
-        vis.legendSvg.append('text')
-            .attr('class', 'selected-time-label')
-            .attr('x', 0)
-            .attr('y', (vis.colourScale.domain().length * 25) + 60) // position below the list
-            .attr('font-family', 'sans-serif')
-            .attr('font-size', '13px')
-            .html(() => {
-                return selectedTimeBin ? `Selected Time: ${selectedTimeBin}` : "No Time Selected";
-            });
-
         let legend = vis.legendSvg.selectAll('.legend-item')
             .data(vis.colourScale.domain())
             .join('g')
