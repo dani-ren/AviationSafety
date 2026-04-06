@@ -88,7 +88,7 @@ Promise.all([
 
     timeline = new TimelineWidget({
         parentElement: '#timeline-widget',
-    }, data); 
+    }, data);
 }).catch(error => {
     console.error('Error loading the choropleth map!', error);
 });
@@ -141,9 +141,8 @@ function updateSpatialSelection(continent, country, site) {
         mapVis.zoomToContinentByName(continent);
         circleVis.zoomToContinent(continent);
     } else if (!site) {
-        // zoom to country
         mapVis.applyCrashSiteFilter(null);
-        mapVis.zoomToCountryByName(continent, country);
+        mapVis.zoomToCountryWithTransition(continent, country);
         circleVis.zoomToCountry(continent, country);
     } else {
         // zoom to specific crash site (keeps map zoomed to country, but applies site filter)

@@ -308,6 +308,51 @@ class ChoroplethMap {
         vis.highlightCountry(normalizeCountryName(countryName));
     }
 
+    zoomToCountryWithTransition(continentName, countryName) {
+        const vis = this;
+
+        const continent = vis.continents.find(
+            d => d.properties.name === continentName
+        );
+        if (!continent) return;
+
+        // zoom to continent first
+        vis.showContinent(continent);
+
+        // after animation finishes then we zoom to country
+        setTimeout(() => {
+            vis.zoomToCountryByName(continentName, countryName);
+
+            // add a more zoomed-in animation step for the country
+            const countryFeature = vis.countries.features.find(
+                d => normalizeCountryName(d.properties.name) === normalizeCountryName(countryName)
+            );
+
+            if (!countryFeature) return;
+
+            // same logic as showContinent, just different scale
+            const bounds = vis.path.bounds(countryFeature);
+            const dx = bounds[1][0] - bounds[0][0];
+            const dy = bounds[1][1] - bounds[0][1];
+            const x = (bounds[0][0] + bounds[1][0]) / 2;
+            const y = (bounds[0][1] + bounds[1][1]) / 2;
+
+            const scale = Math.max(2, Math.min(8, 0.9 / Math.max(dx / vis.width, dy / vis.height)));
+            const translate = [vis.width / 2 - scale * x, vis.height / 2 - scale * y];
+
+            const transform = d3.zoomIdentity
+                .translate(translate[0] + vis.config.margin.left, translate[1] + vis.config.margin.top)
+                .scale(scale);
+
+            vis.svg.transition()
+                .duration(800)
+                .call(vis.zoom.transform, transform);
+
+            vis.highlightCountry(countryName);
+
+        }, 800); // match approxitately other transition duration
+    }
+
     // Add an outline to the country (with a normalized/standardized name across all views)
     highlightCountry(countryName) {
         const vis = this;
