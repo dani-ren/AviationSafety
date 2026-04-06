@@ -53,11 +53,9 @@ class CirclePackingPlot {
 
   updateVis() {
     let vis = this;
-
-    // temp - TODO: REMOVE
-    let year = new Date(`2001-03-01`).getFullYear();
-    vis.plotData = vis.fullData.filter(d => new Date(d['Date']).getFullYear() === year && d['Total fatalities'] > 0);
-
+    
+    vis.plotData = vis.fullData;
+    
     vis.structuredPlotData = vis.structureData(vis.plotData);
     vis.hierarchicalData = vis.pack(vis.structuredPlotData, vis.config.containerWidth, vis.config.containerHeight);
 

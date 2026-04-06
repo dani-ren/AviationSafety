@@ -24,10 +24,10 @@ class TimelineWidget {
         let vis = this;
 
         // Calculating the inner chart area
-
         vis.width = vis.config.containerWidth - vis.config.margin.left - vis.config.margin.right;
         vis.height = vis.config.containerHeight - vis.config.margin.top - vis.config.margin.bottom;
 
+        // Create the scales and axes
         vis.xScale = d3.scaleTime()
             .range([0, vis.width])
 
@@ -57,11 +57,13 @@ class TimelineWidget {
         vis.yAxisG = vis.chart.append('g')
             .attr('class', 'axis y-axis')
 
+        // Create the slider with the associated filter line and text label
         vis.slider = vis.chart.append('g')
             .attr('class', 'slider')
-            .attr('transform', `translate(0, ${vis.height + 30})`)
+            .attr('transform', `translate(0, ${vis.height + 35})`)
 
         vis.slider.append('line')
+            .attr('class', 'timeline-filter')
             .attr('x1', 0)
             .attr('x2', vis.width)
             .attr('stroke', '#999')
@@ -69,6 +71,7 @@ class TimelineWidget {
             .attr('stroke-linecap', 'round');
 
         vis.handle = vis.slider.append('circle')
+            .attr('class', 'timeline-filter')
             .attr('r', 8)
             .attr('cx', 0)
             .attr('cy', 0)
@@ -76,17 +79,17 @@ class TimelineWidget {
             .style('cursor', 'ew-resize');
 
         vis.filterLine = vis.chart.append("line")
+            .attr('class', 'timeline-filter')
             .attr("y1", -15)
             .attr("y2", vis.height)
             .attr("stroke", "black")
             .attr("stroke-width", 2);
 
         vis.topText = vis.chart.append('text')
-            .attr('class', 'timeline-label')
+            .attr('class', 'timeline-filter')
             .attr('y', -20)
             .attr('text-anchor', 'middle')
-            .text('');
-
+            .text('All Time');
 
         vis.handle.call(
             d3.drag()
@@ -110,6 +113,8 @@ class TimelineWidget {
             vis.topText
                 .attr("x", snappedX)
                 .text(snappedYear.getFullYear());     
+
+            filterByYear(snappedYear);
             })
         );
 
@@ -120,6 +125,8 @@ class TimelineWidget {
         let vis = this;
 
         vis.xValue = d => d.Date
+
+        // Calculate the total fatalities per year for the line chart
 
         vis.fatalitiesPerYear = d3.rollups(vis.data,
             v => d3.sum(v, d => d["Total fatalities"]),
@@ -149,6 +156,7 @@ class TimelineWidget {
     renderVis() {
         let vis = this;
 
+        // Create the chart area
         vis.chart.selectAll(".chart-area")
                 .data([vis.fatalitiesPerYear])
             .join("path")
@@ -157,6 +165,7 @@ class TimelineWidget {
                 .attr('opacity', 0.5)
                 .attr('d', vis.area)
 
+        // Create the line that overlays on top of the chart
         vis.chart.selectAll(".chart-line")
                 .data([vis.fatalitiesPerYear])
             .join("path")

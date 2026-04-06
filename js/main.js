@@ -21,6 +21,7 @@ let selectedContinent = null;
 let selectedCountry = null;
 let selectedCrashSite = null;
 let selectedTimeBin = null;
+let selectedYear = null;
 
 Promise.all([
     d3.csv('data/planecrashes_clean.csv'),
@@ -69,15 +70,15 @@ Promise.all([
         d.fatalities = +d['Total fatalities'] || 0;
     });
 
-    new TimelineWidget({
-        parentElement: '#timeline-widget',
-    }, data);
-
     // circle-packing plot
     circleVis = new CirclePackingPlot({
         parentElement: '#circle-packing'
     }, data);
 
+    timeline = new TimelineWidget({
+        parentElement: '#timeline-widget',
+    }, data);
+  
 }).catch(error => {
     console.error('Error loading the choropleth map!', error);
 });
@@ -213,4 +214,33 @@ function showRadialTooltip(event, d, keys, colourScale, padding) {
         .html(tooltipHtml)
         .style('left', (event.pageX + padding) + 'px')
         .style('top', (event.pageY - padding) + 'px');
+}
+
+// coordinate the global filtering of times
+function filterByYear(year) {
+    selectedYear = year;
+    const yearValue = year.getFullYear();
+
+    // reset spatial selection states so the dashboard knows we are no longer zoomed in
+    selectedContinent = null;
+    selectedCountry = null;
+    selectedCrashSite = null;
+
+    let filtered = data.filter(d => d.Date.getFullYear() === yearValue);
+
+    // push the new data to other charts, and always reset the spatial zooms
+    // to show the new global context, whether filtering or un-filtering
+    if (mapVis) {
+        mapVis.updateData(filtered);
+        mapVis.applyCrashSiteFilter(null);
+        mapVis.resetView();
+    }
+    if (circleVis) {
+        circleVis.updateData(filtered);
+        circleVis.resetView();
+    }
+    if (radialVis) {
+        radialVis.data = prepareRadialData(filtered);
+        radialVis.updateVis();
+    }
 }
