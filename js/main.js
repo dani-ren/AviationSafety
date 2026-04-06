@@ -173,21 +173,28 @@ function hideTooltip() {
 }
 
 function showMapTooltip(event, d) {
-    d3.select('#tooltip')
+    const tooltip = d3.select('#tooltip')
         .style('display', 'block')
-        .style('left', (event.pageX + 15) + 'px')
-        .style('top', (event.pageY - 30) + 'px')
         .html(`
             <strong>${d.properties.name}</strong><br>
             ${(d.properties.totalFatalities || 0).toLocaleString()} Total Fatalities
         `);
+
+    // calculate if tooltip goes off bottom of screen
+    const tooltipHeight = tooltip.node().getBoundingClientRect().height;
+    let topPos = event.pageY - 30;
+    if (event.clientY + tooltipHeight > window.innerHeight) {
+        topPos = event.pageY - tooltipHeight;
+    }
+
+    tooltip
+        .style('left', (event.pageX + 15) + 'px')
+        .style('top', topPos + 'px');
 }
 
 function showCircleTooltip(event, d, padding) {
-    d3.select('#tooltip')
+    const tooltip = d3.select('#tooltip')
         .style('display', 'block')
-        .style('left', (event.pageX + padding) + 'px')
-        .style('top', (event.pageY + padding) + 'px')
         .html(`
             <div>${d.data['Schedule']}</div>
             <div>${d.data['Date']}</div>
@@ -201,6 +208,17 @@ function showCircleTooltip(event, d, padding) {
             <div><strong>Total fatalities: </strong>${d.data['Total fatalities']}</div>
             <div><strong>Crash cause: </strong>${d.data['Crash cause']}</div>
         `);
+
+    // calculate if tooltip goes off bottom of screen
+    const tooltipHeight = tooltip.node().getBoundingClientRect().height;
+    let topPos = event.pageY + padding;
+    if (event.clientY + tooltipHeight > window.innerHeight) {
+        topPos = event.pageY - tooltipHeight;
+    }
+
+    tooltip
+        .style('left', (event.pageX + padding) + 'px')
+        .style('top', topPos + 'px');
 }
 
 function showRadialTooltip(event, d, keys, colourScale, padding) {
@@ -219,11 +237,20 @@ function showRadialTooltip(event, d, keys, colourScale, padding) {
     tooltipHtml +=
         `<hr style="margin: 6px 0; border: 0; border-top: 1px solid #ccc;"><div><strong>Total Fatalities:</strong> ${totalFatalities}</div>`;
 
-    d3.select('#tooltip')
+    const tooltip = d3.select('#tooltip')
         .style('display', 'block')
-        .html(tooltipHtml)
+        .html(tooltipHtml);
+
+    // calculate if tooltip goes off bottom of screen
+    const tooltipHeight = tooltip.node().getBoundingClientRect().height;
+    let topPos = event.pageY - padding;
+    if (event.clientY + tooltipHeight > window.innerHeight) {
+        topPos = event.pageY - tooltipHeight;
+    }
+
+    tooltip
         .style('left', (event.pageX + padding) + 'px')
-        .style('top', (event.pageY - padding) + 'px');
+        .style('top', topPos + 'px');
 }
 
 // coordinate the global filtering of times
