@@ -37,6 +37,12 @@ class RadialBarChart {
             .append('svg')
             .attr('width', vis.config.containerWidth)
             .attr('height', vis.config.containerHeight);
+        
+        // Transparent layer that is clickable to remove selection
+        vis.plotArea = vis.svg.append('rect')
+            .attr('width', vis.config.containerWidth)
+            .attr('height', vis.config.containerHeight)
+            .attr('fill', 'transparent');
 
         vis.chart = vis.svg.append('g')
             .attr('transform', `translate(${vis.width / 2 + vis.config.margin.left},${vis.height / 2 + vis.config.margin.top})`);
