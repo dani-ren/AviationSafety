@@ -15,6 +15,7 @@
 // global variables for data and charts
 let data;
 let mapVis, circleVis, radialVis;
+let globalMaxFatalities = 0;
 
 // global state so we know what is currently selected across different views
 let selectedContinent = null;
@@ -54,14 +55,6 @@ Promise.all([
         }
     );
 
-    // radial bar chart
-    const formattedRadialData = prepareRadialData(data);
-
-    radialVis = new RadialBarChart({
-        parentElement: '#radial',
-        legendElement: '#radial-legend'
-    }, formattedRadialData);
-
     // parse dates to put them in date objects for easy access in timeline widget
     const parseDate = d3.timeParse('%Y-%m-%d');
 
@@ -69,6 +62,22 @@ Promise.all([
         d.Date = parseDate(d.Date)
         d.fatalities = +d['Total fatalities'] || 0;
     });
+
+    // radial bar chart
+    const formattedRadialData = prepareRadialData(data);
+    const years = d3.groups(data, d => d.Date.getFullYear());
+    globalMaxFatalities = d3.max(years, ([year, yearData]) => {
+        const yearRadialData = prepareRadialData(yearData);
+        return d3.max(yearRadialData, d => {
+            const keys = Object.keys(d).filter(k => k !== 'timeBin');
+            return d3.sum(keys, k => d[k]);
+        });
+    });
+
+    radialVis = new RadialBarChart({
+        parentElement: '#radial',
+        legendElement: '#radial-legend'
+    }, formattedRadialData);
 
     // circle-packing plot
     circleVis = new CirclePackingPlot({
@@ -78,6 +87,8 @@ Promise.all([
     timeline = new TimelineWidget({
         parentElement: '#timeline-widget',
     }, data);
+
+    filterByYear(new Date(2000, 0, 1));
   
 }).catch(error => {
     console.error('Error loading the choropleth map!', error);

@@ -14,6 +14,8 @@ function getTimeBin(timeStr) {
     return `${binStart.toString().padStart(2, '0')}:00-${binEnd.toString().padStart(2, '0')}:00`;
 }
 
+let globalFlightPhases = null;
+
 function prepareRadialData(crashData) {
     let cleanedRadialData = [];
     let uniquePhases = new Set();
@@ -42,7 +44,11 @@ function prepareRadialData(crashData) {
         });
     });
 
-    let phaseArray = Array.from(uniquePhases);
+    if (!globalFlightPhases) {
+        globalFlightPhases = Array.from(uniquePhases);
+    }
+
+    let phaseArray = globalFlightPhases;
 
     // aggregate fatalities by time bin and phase
     let rollupData = d3.rollup(cleanedRadialData,

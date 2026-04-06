@@ -78,7 +78,7 @@ body {
             strong { color: #ffffff; }
             hr { border-top: 1px solid rgba(255, 255, 255, 0.1) !important; }
         }
-      
+
         .timeline-filter {
             fill: #ffffff;
             stroke: #ffffff;
@@ -87,6 +87,13 @@ body {
         .chart-line {
             stroke: #ffffff;
         }
+
+        .y-axis-ring {
+            stroke: rgba(255, 255, 255, 0.32);
+        }
+
+        --map-stroke-default: rgba(255, 255, 255, 0.3);
+        --map-stroke-highlight: rgba(255, 255, 255);
     }
 }
 
@@ -324,4 +331,9 @@ section {
     transition: all 0.3s ease;
 
     &:hover { background: rgba(255, 255, 255, 0.8); }
+}
+
+.y-axis-ring {
+    stroke: rgba(0, 0, 0, 0.4);
+    stroke-width: 1px;
 }

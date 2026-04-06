@@ -8,7 +8,7 @@ class RadialBarChart {
             containerWidth: 400,
             containerHeight: 400,
             tooltipPadding: 15,
-            margin: {top: 40, right: 40, bottom: 40, left: 40},
+            margin: {top: 20, right: 10, bottom: 10, left: 10},
             innerRadius: 80
         }
         this.data = _data;
@@ -64,7 +64,7 @@ class RadialBarChart {
         vis.series = vis.stack(vis.data);
 
         vis.xScale.domain(vis.data.map(d => d[vis.groupKey]));
-        vis.yScale.domain([0, d3.max(vis.series, d => d3.max(d, d => d[1]))]);
+        vis.yScale.domain([0, globalMaxFatalities || 100]);
         vis.colourScale.domain(vis.keys);
 
         vis.renderVis();
@@ -200,7 +200,8 @@ class RadialBarChart {
 
         yTickGroup.append('circle')
             .attr('fill', 'none')
-            .attr('stroke', '#ccc')
+            // .attr('stroke', '#ccc')
+            .attr('class', 'y-axis-ring')
             .attr('r', vis.yScale);
 
         yTickGroup.append('text')

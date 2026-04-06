@@ -89,7 +89,7 @@ class TimelineWidget {
             .attr('class', 'timeline-filter')
             .attr('y', -20)
             .attr('text-anchor', 'middle')
-            .text('All Time');
+            .text('2000');
 
         vis.handle.call(
             d3.drag()
