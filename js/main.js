@@ -117,8 +117,8 @@ function updateTimeFilter(timeBin) {
         mapVis.resetView();
     }
     if (circleVis) {
-        circleVis.updateData(filteredData);
         circleVis.resetView();
+        circleVis.updateData(filteredData);
     }
 }
 
@@ -253,8 +253,8 @@ function filterByYear(year) {
         mapVis.resetView();
     }
     if (circleVis) {
-        circleVis.updateData(filteredData);
         circleVis.resetView();
+        circleVis.updateData(filteredData);
     }
     if (radialVis) {
         radialVis.data = prepareRadialData(yearData);
