@@ -204,7 +204,8 @@ class ChoroplethMap {
             .range([legendHeight, 0]);
 
         const legendAxis = d3.axisRight(legendScale)
-            .tickValues([0, vis.maxContinentFatalities]);
+            .tickValues([0, vis.maxContinentFatalities])
+            .tickFormat(d3.format("d"))
 
         vis.legend.selectAll("rect")
             .data(d3.range(legendSteps))
@@ -356,13 +357,13 @@ class ChoroplethMap {
         const fatalitiesByCountry = d3.rollup(
             filteredData,
             rows => d3.sum(rows, d => +d['Total fatalities'] || 0),
-            d => (d.Country || '').trim()
+            d => normalizeCountryName((d['Country'] || '').trim())
         );
 
         // Recompute the totals
         vis.countries.features.forEach(country => {
-            const name = country.properties.name;
-            country.properties.totalFatalities = fatalitiesByCountry.get(name) || 0;
+            const countryName = normalizeCountryName(country.properties.name || '');
+            country.properties.totalFatalities = fatalitiesByCountry.get(countryName) || 0;
         });
 
         vis.continents.forEach(continent => {

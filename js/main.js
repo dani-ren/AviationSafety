@@ -105,9 +105,14 @@ function updateTimeFilter(timeBin) {
 
     let filteredData = data;
 
+    // ensure we respect the current year filter if one is active
+    if (selectedYear) {
+        filteredData = data.filter(d => d.Date.getFullYear() === selectedYear.getFullYear());
+    }
+
     // apply time bin filter using our shared helper function
     if (timeBin) {
-        filteredData = data.filter(d => getTimeBin(d.Time) === timeBin);
+        filteredData = filteredData.filter(d => getTimeBin(d.Time) === timeBin);
     }
 
     // push the new data to other charts, and always reset the spatial zooms
@@ -237,21 +242,25 @@ function filterByYear(year) {
     selectedCountry = null;
     selectedCrashSite = null;
 
-    let filtered = data.filter(d => d.Date.getFullYear() === yearValue);
+    let filteredYearOnly = data.filter(d => d.Date.getFullYear() === yearValue);
+    // if a time bin is already selected, apply that filter too
+    const filteredSpatial = selectedTimeBin
+        ? filteredYearOnly.filter(d => getTimeBin(d.Time) === selectedTimeBin)
+        : filteredYearOnly;
 
     // push the new data to other charts, and always reset the spatial zooms
     // to show the new global context, whether filtering or un-filtering
     if (mapVis) {
-        mapVis.updateData(filtered);
+        mapVis.updateData(filteredSpatial);
         mapVis.applyCrashSiteFilter(null);
         mapVis.resetView();
     }
     if (circleVis) {
-        circleVis.updateData(filtered);
+        circleVis.updateData(filteredSpatial);
         circleVis.resetView();
     }
     if (radialVis) {
-        radialVis.data = prepareRadialData(filtered);
+        radialVis.data = prepareRadialData(filteredYearOnly);
         radialVis.updateVis();
     }
 }

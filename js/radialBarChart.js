@@ -49,7 +49,7 @@ class RadialBarChart {
         vis.legendSvg = d3.select(vis.config.legendElement)
             .append('svg')
             .attr('width', 220)
-            .attr('height', 200);
+            .attr('height', 350);
 
         vis.updateVis();
     }
@@ -72,6 +72,11 @@ class RadialBarChart {
 
     renderVis() {
         let vis = this;
+
+        vis.svg.on('click', () => {
+            updateTimeFilter(null);
+            vis.renderVis();
+        });
 
         // draw arcs
         let arcGroups = vis.arcGroup.selectAll('.series')
@@ -143,6 +148,8 @@ class RadialBarChart {
                 hideTooltip();
             })
             .on('click', (event, d) => {
+                event.stopPropagation();
+
                 const timeStr = d[vis.groupKey];
                 if (selectedTimeBin === timeStr) {
                     updateTimeFilter(null);
@@ -226,6 +233,16 @@ class RadialBarChart {
             .attr('font-weight', 'bold')
             .attr('font-family', 'sans-serif')
             .text('Flight Phase');
+
+        vis.legendSvg.append('text')
+            .attr('class', 'selected-time-label')
+            .attr('x', 0)
+            .attr('y', (vis.colourScale.domain().length * 25) + 60) // position below the list
+            .attr('font-family', 'sans-serif')
+            .attr('font-size', '13px')
+            .html(() => {
+                return selectedTimeBin ? `Selected Time: ${selectedTimeBin}` : "No Time Selected";
+            });
 
         let legend = vis.legendSvg.selectAll('.legend-item')
             .data(vis.colourScale.domain())
