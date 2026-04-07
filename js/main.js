@@ -210,12 +210,22 @@ function showMapTooltip(event, d) {
 }
 
 function showCircleTooltip(event, d, padding) {
+    const formatDate = d3.timeFormat("%b %d, %Y");
+    const formattedDate = formatDate(new Date(d.data['Date']));
+
+    const timeRaw = d.data['Time'] || "";
+    const timeMatch = timeRaw.match(/\d+/g);
+    const formattedTime = timeMatch ? `${timeMatch[0]}:${timeMatch[1].padStart(2, '0')}` : timeRaw;
+
     const tooltip = d3.select('#tooltip')
         .style('display', 'block')
         .html(`
             <div>${d.data['Schedule']}</div>
-            <div>${d.data['Date']}</div>
-            <div>${d.data['Time']}</div>
+            <div style="margin-bottom: 2px;">
+                <span style="font-weight: 600; font-size: 14px;">${formattedDate}</span> 
+                <span style="font-weight: 400; color: #94a3b8;">at</span> 
+                <span style="font-weight: 600; font-size: 14px;">${formattedTime}</span>
+            </div>
             <hr>
             <div><strong>Crash location: </strong></div>
             <div>${d.data['Crash location']}</div>
