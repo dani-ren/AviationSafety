@@ -123,7 +123,10 @@ function updateTimeFilter(timeBin) {
         mapVis.resetView();
     }
     if (circleVis) {
-        circleVis.resetView();
+        console.log(circleVis.hierarchicalData)
+        if (!Number.isNaN(circleVis.hierarchicalData.r)) {
+            circleVis.resetView();
+        }
         circleVis.updateData(filteredData);
     }
 
