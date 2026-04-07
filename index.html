@@ -170,6 +170,43 @@
                 i.classList.remove('active');
             });
         });
+
+        document.querySelectorAll('.info-icon').forEach(icon => {
+            icon.addEventListener('mouseenter', () => {
+                icon.classList.add('active');
+            });
+
+            icon.addEventListener('mouseleave', () => {
+                if (!icon.dataset.clicked) {
+                    icon.classList.remove('active');
+                }
+            });
+
+            icon.addEventListener('click', (e) => {
+                e.stopPropagation();
+
+                const isCurrentlyClicked = icon.dataset.clicked === 'true';
+
+                // Reset all other icons
+                document.querySelectorAll('.info-icon').forEach(i => {
+                    i.classList.remove('active');
+                    delete i.dataset.clicked;
+                });
+
+                // If it wasn't clicked before, lock it open
+                if (!isCurrentlyClicked) {
+                    icon.classList.add('active');
+                    icon.dataset.clicked = 'true';
+                }
+            });
+        });
+
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.info-icon').forEach(i => {
+                i.classList.remove('active');
+                delete i.dataset.clicked;
+            });
+        });
     </script>
 </body>
 
